@@ -1,6 +1,7 @@
 "use strict";
 
 import { SoundFX, isSoundEnabled } from "./audio.js";
+import { renderIcon } from "./icons.js";
 
 const STATES = ["neutral", "happy", "worried", "tired", "surprised"];
 
@@ -78,14 +79,14 @@ export const CompassAvatar = (function () {
         const isMinimized = localStorage.getItem("vv_avatar_minimized") === "true";
         if (isMinimized) {
             root.classList.add("minimized");
-            if (toggleBtn) toggleBtn.textContent = "🧭";
+            if (toggleBtn) toggleBtn.innerHTML = renderIcon("compass", { size: 14 });
         }
 
         toggleBtn?.addEventListener("click", (e) => {
             e.stopPropagation();
             const minimized = root.classList.toggle("minimized");
             localStorage.setItem("vv_avatar_minimized", minimized ? "true" : "false");
-            toggleBtn.textContent = minimized ? "🧭" : "✕";
+            toggleBtn.innerHTML = minimized ? renderIcon("compass", { size: 14 }) : renderIcon("cross", { size: 14 });
         });
 
         // Clicking the minimized indicator restores it
@@ -94,8 +95,8 @@ export const CompassAvatar = (function () {
                 if (e.target === toggleBtn) return;
                 root.classList.remove("minimized");
                 localStorage.setItem("vv_avatar_minimized", "false");
-                if (toggleBtn) toggleBtn.textContent = "✕";
-                speak("¡Hola de nuevo!", "happy");
+                if (toggleBtn) toggleBtn.innerHTML = renderIcon("cross", { size: 14 });
+                speak("Brújula disponible.", "neutral");
             }
         });
 

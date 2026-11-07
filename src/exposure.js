@@ -6,6 +6,7 @@ import { SoundFX, isSoundEnabled } from "./audio.js";
 import { CompassAvatar } from "./avatar.js";
 import { updateExposureAchievements } from "./achievements.js";
 import { notifySaved } from "./offlineIndicator.js";
+import { renderIcon } from "./icons.js";
 
 // Las metáforas se mantienen deliberadamente vívidas pero sin imágenes de
 // sangre, tortura o amenaza de muerte: son un recordatorio de "no pelees
@@ -161,8 +162,8 @@ export function initExposureModule() {
         interferenceInput.dispatchEvent(new Event("input"));
 
         renderHierarchyList();
-        toast("🪜 Agregado a tu jerarquía");
-        notifySaved("🪜 Jerarquía actualizada");
+        toast("Agregado a tu jerarquía");
+        notifySaved("Jerarquía actualizada");
     });
 
     const metaphorSelect = document.getElementById("exposureMetaphorSelect");
@@ -249,15 +250,15 @@ function renderHierarchyList() {
             ? `<span class="score-badge">${current}/100</span> <small>(empezó en ${item.interference})</small>`
             : `<span class="score-badge">${current}/100</span>`;
         const tag = isMastered
-            ? "<span class=\"mastered-tag\">✅ Lograda</span>"
-            : (suggested?.id === item.id ? "<span class=\"mastered-tag\" style=\"color:var(--primary)\">🎯 Próximo paso</span>" : "");
+            ? "<span class=\"mastered-tag\">Completada</span>"
+            : (suggested?.id === item.id ? "<span class=\"mastered-tag\" style=\"color:var(--primary)\">Próximo paso</span>" : "");
         li.innerHTML = `
             <div style="flex:1">
                 <strong>${escapeHTML(item.situation)}</strong> ${tag}
                 <p class="hint">${escapeHTML(item.value)} · interferencia con el valor ${scoreText}</p>
             </div>
             <button class="btn btn-sm primary practice-btn" type="button">Practicar</button>
-            <button class="mini-btn remove-item" title="Eliminar de la jerarquía" aria-label="Eliminar de la jerarquía">🗑️</button>
+            <button class="mini-btn remove-item" title="Eliminar de la jerarquía" aria-label="Eliminar de la jerarquía">${renderIcon("trash", { size: 14 })}</button>
         `;
         li.querySelector(".practice-btn").addEventListener("click", () => startPractice(item));
         li.querySelector(".remove-item").addEventListener("click", async () => {
@@ -296,7 +297,7 @@ function renderLogList() {
         return;
     }
 
-    const actionLabels = { yes: "✅ acción completa", partial: "🔄 acción a medias", no: "⛔ se retiró" };
+    const actionLabels = { yes: "acción completa", partial: "acción a medias", no: "se retiró" };
 
     [...logEntries].reverse().forEach(entry => {
         const li = document.createElement("li");
@@ -310,9 +311,9 @@ function renderLogList() {
             <div style="flex:1">
                 <strong>${escapeHTML(entry.situation)}</strong>
                 <p class="hint">${escapeHTML(entry.value)} · interferencia <span class="score-badge">${entry.interferenceBefore}→${entry.interferenceAfter}/100</span>${actMeasures}<br>
-                📅 ${escapeHTML(dateText)}${entry.reflection ? `<br>💭 ${escapeHTML(entry.reflection)}` : ""}</p>
+                Fecha: ${escapeHTML(dateText)}${entry.reflection ? `<br>Reflexión: ${escapeHTML(entry.reflection)}` : ""}</p>
             </div>
-            <button class="mini-btn remove-log" title="Eliminar registro" aria-label="Eliminar registro">🗑️</button>
+            <button class="mini-btn remove-log" title="Eliminar registro" aria-label="Eliminar registro">${renderIcon("trash", { size: 14 })}</button>
         `;
         li.querySelector(".remove-log").addEventListener("click", async () => {
             const ok = await showConfirmModal("¿Eliminar registro?", "¿Seguro que deseas eliminar este registro de exposición?");
@@ -430,8 +431,8 @@ function saveExposureLog() {
 
     renderLogList();
     renderHierarchyList();
-    toast("🌉 Exposición registrada");
-    notifySaved("🌉 Exposición registrada");
+    toast("Exposición registrada");
+    notifySaved("Exposición registrada");
     if (isSoundEnabled()) SoundFX.success();
     CompassAvatar.speak("Actuaste según lo que te importa, con el malestar presente. Eso es lo que cuenta.", "happy");
 

@@ -28,8 +28,8 @@
 
   <header>
     <div class="brand">
-      <h1>Valores del Valle 🌲</h1>
-      <small>ACT · Valores + Diana</small>
+      <h1>Valores del Valle</h1>
+      <small>ACT · Valores y Regulación Emocional</small>
     </div>
     <div class="top-actions">
       <button class="icon-btn" id="installPwaBtn" title="Instalar App" aria-label="Instalar App" style="display:none; color: var(--primary); font-weight: bold;">
@@ -106,7 +106,10 @@
         <ul id="active-list"></ul>
 
         <details class="custom-val-details">
-          <summary class="custom-value-summary">➕ Crear valor personalizado</summary>
+          <summary class="custom-value-summary">
+            <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Crear valor personalizado</span>
+          </summary>
           <div class="inline-form" style="margin-top: 10px; padding: 0; background: transparent;">
             <div class="field">
               <label for="customName" class="label-strong font-85">Nombre del valor</label>
@@ -124,8 +127,8 @@
       </section>
 
       <div class="deck-filters">
-        <input type="text" id="deckSearch" placeholder="🔍 Buscar valor..." class="deck-search-input" />
-        <select id="deckFilterDomain" class="deck-filter-select">
+        <input type="text" id="deckSearch" placeholder="Buscar valor por nombre..." class="deck-search-input" aria-label="Buscar valor por nombre" />
+        <select id="deckFilterDomain" class="deck-filter-select" aria-label="Filtrar por dominio vital">
           <option value="all">Todos los dominios</option>
           <option value="work">Trabajo / Educación</option>
           <option value="rel">Relaciones</option>
@@ -266,17 +269,17 @@
               <div class="smart-grid">
                 <label class="smart-card">
                   <input type="checkbox" id="resTime" />
-                  <span class="smart-label">⏱️</span>
+                  <span class="smart-label"><svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
                   <span class="smart-desc">Tiempo</span>
                 </label>
                 <label class="smart-card">
                   <input type="checkbox" id="resMoney" />
-                  <span class="smart-label">💰</span>
-                  <span class="smart-desc">Dinero</span>
+                  <span class="smart-label"><svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><line x1="12" y1="6" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="18"/></svg></span>
+                  <span class="smart-desc">Recursos</span>
                 </label>
                 <label class="smart-card">
                   <input type="checkbox" id="resSkills" />
-                  <span class="smart-label">🧠</span>
+                  <span class="smart-label"><svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04z"/></svg></span>
                   <span class="smart-desc">Habilidad</span>
                 </label>
               </div>
@@ -300,8 +303,11 @@
             </div>
             <div class="inline-actions">
               <button class="btn primary" type="button" id="addInternalBarrier">Agregar barrera</button>
-              <button type="button" class="btn-suggest" id="suggestSkillBtn">✨ Sugerir</button>
-              <span class="hint" id="mindfulnessHint">Sugeriremos una habilidad según la barrera.</span>
+              <button type="button" class="btn-suggest" id="suggestSkillBtn">
+                <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
+                <span>Sugerir habilidad</span>
+              </button>
+              <span class="hint" id="mindfulnessHint">Sugeriremos una habilidad según la barrera ingresada.</span>
             </div>
             <ul class="list-clean" id="internalList"></ul>
           </div>
@@ -353,29 +359,30 @@
     <div id="view-leaves" class="view" role="tabpanel" aria-labelledby="tab-leaves">
       <section class="card-panel">
         <div class="panel-title">
-          <span>🍃 Hojas en el Agua</span>
+          <span>Hojas en el Agua</span>
           <span class="status-pill">Defusión ACT</span>
         </div>
         <p class="hint">
-          Práctica de desenganche cognitivo: coloca tus pensamientos difíciles sobre las hojas y míralos flotar por la corriente sin discutir con ellos ni retenerlos. Algunos volverán solos, marcados con ↺: cuando eso pase, simplemente vuelve a verlos pasar.
+          Práctica de desenganche cognitivo: coloca tus pensamientos difíciles sobre las hojas y míralos flotar por la corriente sin discutir con ellos ni retenerlos. Algunos volverán solos: cuando eso pase, simplemente vuelve a verlos pasar.
         </p>
 
         <!-- Botón y panel de Guía Clínica -->
         <button class="guide-btn" id="toggleLeavesGuide" aria-expanded="false" type="button">
-          🧭 Guía clínica
+          <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Guía clínica</span>
         </button>
         <div class="guide-panel" id="leavesGuidePanel" style="display: none;">
           <div style="display: grid; gap: 0.6rem;">
             <div>
-              <span class="guide-tag">⚡ Cuándo usar (Trigger)</span>
+              <span class="guide-tag">Cuándo usar</span>
               <p>Te quedas atrapado en un pensamiento repetitivo o discutes con él. Útil cuando hay fusión cognitiva activa.</p>
             </div>
             <div>
-              <span class="guide-tag">💬 Metáfora introductoria</span>
+              <span class="guide-tag">Metáfora introductoria</span>
               <p style="font-style: italic;">"Imagina que estás sentado junto a un arroyo en calma. Cada vez que aparezca un pensamiento, lo ponemos sobre una hoja y lo dejamos flotar. No para que desaparezca, sino para verlo pasar sin engancharnos."</p>
             </div>
             <div>
-              <span class="guide-tag">❓ Preguntas clave</span>
+              <span class="guide-tag">Preguntas clave</span>
               <ul style="padding-left: 1.2rem; margin: 4px 0;">
                 <li>¿Qué notas al dejar que el pensamiento pase en lugar de agarrarlo?</li>
                 <li>¿El pensamiento desapareció o simplemente siguió su curso?</li>
@@ -383,8 +390,8 @@
               </ul>
             </div>
             <div>
-              <span class="guide-tag guide-abort">🛑 Señal de abortar</span>
-              <p>Si agregas pensamientos repetidamente intentando que "se vayan ya" (control encubierto: haz una pausa y explora la experiencia de aceptación).</p>
+              <span class="guide-tag guide-abort">Precaución clínica</span>
+              <p>Si agregas pensamientos repetidamente intentando que se vayan de inmediato (control encubierto: haz una pausa y explora la experiencia de aceptación).</p>
             </div>
           </div>
         </div>
@@ -399,8 +406,9 @@
         <!-- Entrada del Pensamiento -->
         <div class="leaf-input-row" style="margin-top: 1rem; display: flex; gap: 8px;">
           <input type="text" id="leafInput" class="input-field" placeholder="¿Qué pensamiento pones en la hoja? (Enter para lanzar)" maxlength="120" />
-          <button class="btn primary" id="addLeafBtn" type="button" style="white-space: nowrap;">
-            🍃 Lanzar
+          <button class="btn primary" id="addLeafBtn" type="button" style="white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;">
+            <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>Dejar ir</span>
           </button>
         </div>
       </section>
@@ -432,7 +440,7 @@
     <div id="view-exposure" class="view" role="tabpanel" aria-labelledby="tab-exposure">
       <section class="card-panel">
         <div class="panel-title">
-          <span>🌉 Miedos y Exposición</span>
+          <span>Miedos y Exposición</span>
           <span class="status-pill">Exposición ACT</span>
         </div>
         <p class="hint">
@@ -443,24 +451,25 @@
         </p>
 
         <button class="guide-btn" id="toggleExposureGuide" aria-expanded="false" type="button">
-          🧭 Guía clínica y metáforas
+          <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Guía clínica y metáforas</span>
         </button>
         <div class="guide-panel" id="exposureGuidePanel" style="display: none;">
           <div style="display: grid; gap: 0.6rem;">
             <div>
-              <span class="guide-tag">⚡ La trampa de la evitación</span>
+              <span class="guide-tag">Fundamento: la trampa de la evitación</span>
               <p>Evitar lo que da miedo alivia por un momento, pero cada vez que evitas, el espacio en el que puedes moverte se hace un poco más chico. La exposición no busca "vencer" el miedo: busca que dejes de organizar tu vida alrededor de evitarlo.</p>
             </div>
             <div>
-              <span class="guide-tag">💬 El Forcejeo con el Monstruo</span>
+              <span class="guide-tag">Metáfora: El Forcejeo con el Monstruo</span>
               <p style="font-style: italic;">"Imagina un monstruo enorme al otro lado de un abismo, sosteniendo el otro extremo de una cuerda atada a tu cintura. Cuanto más fuerte tiras para alejarte, más se acerca él y más se cansan tus brazos. Soltar la cuerda no lo hace desaparecer — sigue ahí, rugiendo — pero tus manos quedan libres para caminar hacia lo que te importa, con él todavía a la distancia."</p>
             </div>
             <div>
-              <span class="guide-tag">💬 Pasajeros en el Autobús</span>
+              <span class="guide-tag">Metáfora: Pasajeros en el Autobús</span>
               <p style="font-style: italic;">"Eres quien conduce el autobús de tu vida. El miedo es un pasajero ruidoso que grita desde atrás que frenes, que des la vuelta, que no sigas. No puedes echarlo del autobús ni hacerlo callar. Pero el volante lo tienes tú: puedes seguir manejando hacia tu destino mientras él grita."</p>
             </div>
             <div>
-              <span class="guide-tag">❓ Antes de exponerte, recuerda</span>
+              <span class="guide-tag">Recomendaciones clínicas</span>
               <ul style="padding-left: 1.2rem; margin: 4px 0;">
                 <li>El éxito se mide por si actuaste según tus valores, no por cuánta ansiedad sentiste.</li>
                 <li>El malestar puede subir y no pasa nada grave: es incómodo, no peligroso.</li>
@@ -469,7 +478,7 @@
               </ul>
             </div>
             <div>
-              <span class="guide-tag guide-abort">🛑 Cuándo no usar este módulo solo</span>
+              <span class="guide-tag guide-abort">Criterio de seguridad</span>
               <p>Si tu miedo está ligado a un trauma, a pensamientos de hacerte daño, o sientes pánico intenso y descontrolado, busca acompañamiento profesional antes de exponerte por tu cuenta. Este módulo es una herramienta de autoayuda, no un tratamiento supervisado.</p>
             </div>
           </div>
@@ -502,7 +511,7 @@
         <div class="section-divider"></div>
         <div id="exposureNextStepBanner" class="next-step-banner" hidden>
           <div>
-            <span class="guide-tag">🎯 Tu próximo paso sugerido</span>
+            <span class="guide-tag">Paso sugerido</span>
             <p id="exposureNextStepText"></p>
           </div>
           <button class="btn btn-sm primary" type="button" id="exposureNextStepBtn">Practicar este</button>
@@ -561,9 +570,9 @@
           <div class="field-group">
             <label for="exposureActionCompleted">¿Completaste la acción a pesar del malestar?</label>
             <select id="exposureActionCompleted">
-              <option value="yes">✅ Sí, la hice completa</option>
-              <option value="partial">🔄 A medias</option>
-              <option value="no">⛔ No, me retiré</option>
+              <option value="yes">Sí, la completé</option>
+              <option value="partial">A medias</option>
+              <option value="no">No, me retiré</option>
             </select>
           </div>
           <div class="slider-row">
@@ -601,14 +610,17 @@
         </div>
         <p class="hint">Técnicas para recuperar el control cuando la emoción te abruma.</p>
         <div class="sos-main-actions">
-          <button class="btn danger large sos-action-large" id="sos54321Btn">
-            🌊 Técnica 5-4-3-2-1 (Sensorial)
+          <button class="btn danger large sos-action-large" id="sos54321Btn" style="display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+            <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Técnica 5-4-3-2-1 (Sensorial)</span>
           </button>
-          <button class="btn primary large sos-action-large" id="sosCategoriesBtn">
-            🧩 Categorías (Cognitivo)
+          <button class="btn primary large sos-action-large" id="sosCategoriesBtn" style="display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+            <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Categorías (Cognitivo)</span>
           </button>
-          <button class="btn secondary large sos-action-large" id="sosHeelsBtn">
-            🦶 Anclaje de Talones (Somático)
+          <button class="btn secondary large sos-action-large" id="sosHeelsBtn" style="display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+            <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/><circle cx="12" cy="12" r="4"/></svg>
+            <span>Anclaje al Suelo (Somático)</span>
           </button>
         </div>
       </section>
@@ -658,14 +670,14 @@
 
       <section class="card-panel tip-panel mt-16">
         <div class="panel-title"><span>Habilidades TIP · DBT</span></div>
-        <p class="hint">Un botón de pánico fisiológico: baja la intensidad corporal para recuperar claridad.</p>
+        <p class="hint">Regulación fisiológica: baja la activación corporal para recuperar claridad.</p>
         <p class="hint" style="font-size:0.78rem; margin-bottom:12px; color: var(--danger);">
-          ⚠️ Si tienes problemas de corazón, presión arterial baja o trastornos alimentarios, consulta a tu terapeuta antes de usar agua fría intensa o ejercicio vigoroso.
+          Aviso: Si tienes problemas de corazón, presión arterial baja o condiciones médicas restrictivas, consulta a un profesional antes de usar agua fría intensa o ejercicio vigoroso.
         </p>
         <div class="tip-grid">
           <article class="tip-card">
             <div class="tip-card-header">
-              <span class="tip-icon">🧊</span>
+              <span class="tip-icon"><svg class="icon-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></span>
               <div>
                 <h4>Temperatura</h4>
                 <p class="hint">30 segundos de frío para activar el reflejo de inmersión.</p>
@@ -675,17 +687,17 @@
           </article>
           <article class="tip-card">
             <div class="tip-card-header">
-              <span class="tip-icon">🏃‍♂️</span>
+              <span class="tip-icon"><svg class="icon-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
               <div>
                 <h4>Intensidad</h4>
-                <p class="hint">60 segundos de movimiento intenso para quemar adrenalina.</p>
+                <p class="hint">60 segundos de movimiento intenso para canalizar adrenalina.</p>
               </div>
             </div>
             <button class="btn primary" id="tipExerciseBtn">Empezar 60s</button>
           </article>
           <article class="tip-card">
             <div class="tip-card-header">
-              <span class="tip-icon">🌬️</span>
+              <span class="tip-icon"><svg class="icon-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg></span>
               <div>
                 <h4>Respiración pausada</h4>
                 <p class="hint">Inhala 4s · Exhala 6s (activa el parasimpático).</p>
@@ -695,7 +707,7 @@
           </article>
           <article class="tip-card">
             <div class="tip-card-header">
-              <span class="tip-icon">🧘‍♀️</span>
+              <span class="tip-icon"><svg class="icon-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="3"/><path d="M12 8v8"/><path d="M8 12h8"/><path d="m9 16-2 5"/><path d="m15 16 2 5"/></svg></span>
               <div>
                 <h4>Relajación muscular</h4>
                 <p class="hint">Tensa al inhalar y suelta al exhalar por grupos musculares.</p>
@@ -710,43 +722,48 @@
 
   <footer class="app-footer">
     <div class="footer-privacy-box">
-      <p class="footer-privacy-text">🔒 <strong>Privacidad:</strong> Esta app no envía información a internet. Tus datos viven solo en este dispositivo.</p>
+      <p class="footer-privacy-text" style="display:flex; align-items:center; justify-content:center; gap:8px;">
+        <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span><strong>Privacidad:</strong> Esta aplicación opera localmente. Tus datos se almacenan exclusivamente en este dispositivo.</span>
+      </p>
     </div>
 
     <div class="footer-actions-row">
-      <button id="resetBtn" class="btn danger">
-        🗑️ Borrar Todo
+      <button id="resetBtn" class="btn danger" style="display:inline-flex; align-items:center; gap:8px;">
+        <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <span>Restablecer aplicación</span>
       </button>
     </div>
 
     <p class="medical-warning" style="margin-top: 12px; margin-bottom: 8px;">
-      ⚠️ <strong>AVISO MÉDICO:</strong> Esta aplicación es una herramienta de autoayuda. <strong>No sustituye</strong> el diagnóstico o tratamiento de un profesional.
+      <strong>Aviso de uso:</strong> Esta aplicación es una herramienta de autoexploración y práctica. <strong>No sustituye</strong> la atención diagnóstica o terapéutica de un profesional de la salud mental.
     </p>
 
     <details class="footer-disclaimers">
-      <summary style="cursor:pointer; color:var(--primary); font-weight:600; margin:12px 0; outline:none; font-size:0.9rem;">ℹ️ Información legal, contacto y apoyo al proyecto</summary>
-      <p><strong>👨‍💻 Autor:</strong> César Celada</p>
-      <p>📧 <strong>Contacto:</strong> Para aclaraciones, mejoras o sugerencias, escribe a
+      <summary style="cursor:pointer; color:var(--primary); font-weight:600; margin:12px 0; outline:none; font-size:0.9rem;">Información legal, contacto y colaboración</summary>
+      <p><strong>Autor:</strong> César Celada</p>
+      <p><strong>Contacto:</strong> Para aclaraciones, mejoras o sugerencias, escribe a
         <a href="mailto:drceladapsiquiatria@gmail.com" class="primary-underline-link">drceladapsiquiatria@gmail.com</a>.
       </p>
 
-      <p><strong>💎 Proyecto sin fines de lucro:</strong> Esta herramienta es gratuita y de
-        libre acceso. Si deseas apoyar su mantenimiento y desarrollo de nuevas herramientas de salud mental, puedes
-        colaborar aquí:</p>
+      <p><strong>Proyecto sin fines de lucro:</strong> Esta herramienta es gratuita y de
+        libre acceso. Si deseas colaborar con su mantenimiento técnico y desarrollo de nuevas herramientas, puedes
+        hacerlo aquí:</p>
 
       <div class="footer-coffee-wrapper">
-        <a href="https://buymeacoffee.com/herramente" target="_blank" class="btn primary coffee-btn">
-          ☕ Invítame un café (Apoyar Proyecto)
+        <a href="https://buymeacoffee.com/herramente" target="_blank" class="btn primary coffee-btn" style="display:inline-flex; align-items:center; gap:8px;">
+          <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+          <span>Colaborar con el proyecto</span>
         </a>
       </div>
 
       <hr class="footer-hr">
 
       <p class="medical-warning">
-        ⚠️ Esta aplicación está basada en Terapia de Aceptación y Compromiso (ACT) y Terapia Dialéctica Conductual (DBT).
+        Esta aplicación está orientada en los principios de la Terapia de Aceptación y Compromiso (ACT) y la Terapia Dialéctica Conductual (DBT).
       </p>
       <p class="medical-warning" style="border:1px solid var(--danger); padding:8px; border-radius:8px; background:rgba(224,122,95,0.05); margin-top:8px;">
-        🚨 <strong>EMERGENCIAS:</strong> Si te encuentras en una situación de crisis o riesgo inminente, por favor acude al servicio de urgencias más cercano o llama a las líneas de crisis de tu país.
+        <strong>Atención en crisis:</strong> Si te encuentras en una situación de riesgo inminente o desborde inmanejable, acude al servicio de urgencias médicas más cercano o contacta con las líneas telefónicas de asistencia en crisis de tu localidad.
       </p>
       <p class="medical-warning" style="margin-top:8px;">
         <em>Basado en los marcos teóricos de Russ Harris y Steven Hayes.</em>
@@ -760,13 +777,15 @@
 
   <div id="deleteModal" class="carousel-modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="carousel-wrap delete-modal-content">
-      <div style="font-size:3rem;">🗑️</div>
-      <h3 id="deleteModalTitle">¿Borrar todo?</h3>
-      <p>Esto eliminará tus valores, diana y compromisos. No se puede deshacer.</p>
+      <div class="modal-icon-circle" style="display:flex; justify-content:center; align-items:center; margin-bottom:12px;">
+        <svg class="icon-svg" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </div>
+      <h3 id="deleteModalTitle">¿Restablecer aplicación?</h3>
+      <p>Esto eliminará tus valores seleccionados, evaluaciones de la diana y compromisos guardados. Esta acción no se puede deshacer.</p>
       <div class="delete-timer" id="deleteTimer">3</div>
       <div class="inline-actions justify-center gap-8">
         <button class="btn" id="cancelDeleteBtn">Cancelar</button>
-        <button class="btn danger" id="confirmDeleteBtn" disabled>Sí, borrar todo</button>
+        <button class="btn danger" id="confirmDeleteBtn" disabled>Restablecer datos</button>
       </div>
     </div>
   </div>
@@ -774,22 +793,17 @@
   <div id="appInfoModal" class="carousel-modal" role="dialog" aria-modal="true" aria-labelledby="appInfoTitle">
     <div class="carousel-wrap text-left p-24">
       <button class="icon-btn close-card-btn close-btn-absolute" id="hideInfoModalBtn" aria-label="Cerrar introducción">✕</button>
-      <h3 id="appInfoTitle" class="primary-title-modal">🧭 Sobre esta brújula
-      </h3>
+      <h3 id="appInfoTitle" class="primary-title-modal">Sobre esta herramienta</h3>
       <div class="modal-scroll-body">
         <p class="mt-0"><strong>Objetivo:</strong> Valores del Valle es una herramienta para ayudarte a
-          clarificar qué te importa en la vida y comprometerte con acciones alineadas a esos principios.</p>
-        <p><strong>¿Qué es ACT?</strong> La Terapia de Aceptación y Compromiso (ACT) nos enseña a aceptar lo que no
-          podemos controlar y a comprometernos a actuar de una manera que mejore y enriquezca nuestras vidas.</p>
-        <p><strong>¿Cómo usarla?</strong>
-          <br>1️⃣ <strong class="text-primary">Valores:</strong> Selecciona de la baraja qué principios son
-          innegociables para ti y ordénalos en tu <em>Top 10</em>.
-          <br>2️⃣ <strong class="text-primary">Diana:</strong> Evalúa constantemente qué tan cerca o lejos vives
-          de esos valores en 4 áreas de tu vida.
-          <br>3️⃣ <strong class="text-primary">Sendero:</strong> Crea planes de acción específicos e identifica
-          barreras internas y externas.
-          <br>4️⃣ <strong class="text-primary">SOS:</strong> Si la emoción te desborda, usa las herramientas de
-          emergencia para regular tu cuerpo.
+          clarificar qué principios son fundamentales para ti y orientar acciones congruentes con esos valores.</p>
+        <p><strong>¿Qué es ACT?</strong> La Terapia de Aceptación y Compromiso (ACT) propone cultivar flexibilidad psicológica: aprender a hacer espacio al malestar emocional inevitable y comprometerte con conductas que den sentido a tu vida.</p>
+        <p><strong>Flujo de trabajo:</strong>
+          <br>1. <strong class="text-primary">Valores:</strong> Selecciona de la baraja qué principios son prioritarios para ti y ordénalos en tu <em>Top 10</em>.
+          <br>2. <strong class="text-primary">Diana:</strong> Evalúa periódicamente tu grado de alineación actual en las 4 áreas vitales.
+          <br>3. <strong class="text-primary">Sendero:</strong> Define acciones concretas bajo formato SMART y anticipa barreras con estrategias de mindfulness.
+          <br>4. <strong class="text-primary">Hojas y Miedos:</strong> Practica desenganche de pensamientos difíciles y exposición gradual guiada por valores.
+          <br>5. <strong class="text-primary">SOS:</strong> Recursos de anclaje sensorial y regulación fisiológica rápida ante crisis emocionales.
         </p>
       </div>
     </div>
@@ -877,7 +891,7 @@
       </div>
       <div class="sos-modal-content">
         <div id="sosIllustration" class="sos-illustration-panel" style="display:none;">
-          <div class="sos-placeholder-icon" id="sosIcon">🧘</div>
+          <div class="sos-placeholder-icon" id="sosIcon"></div>
         </div>
 
         <!-- 5-4-3-2-1 Steps -->

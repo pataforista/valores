@@ -7,6 +7,7 @@ import { escapeHTML, toast, LS, safeJSONParse, showPromptModal, showConfirmModal
 import { renderActionValueOptions, renderActionsList } from "./ui_path.js";
 import { renderExposureValueOptions } from "./exposure.js";
 import { getDomainForValue } from "./illustrations.js";
+import { renderIcon } from "./icons.js";
 
 export function initValuesModule() {
   initCustomValueForm();
@@ -108,8 +109,8 @@ export function renderCards() {
               ${isSelected ? "Quitar" : "Agregar"}
             </button>
             ${isCustom ? `
-              <button class="btn btn-sm secondary edit-btn" data-id="${v.id}" title="Editar">✏️</button>
-              <button class="btn btn-sm danger delete-btn" data-id="${v.id}" title="Eliminar">🗑️</button>
+              <button class="btn btn-sm secondary edit-btn" data-id="${v.id}" title="Editar" aria-label="Editar valor">${renderIcon("edit", { size: 14 })}</button>
+              <button class="btn btn-sm danger delete-btn" data-id="${v.id}" title="Eliminar" aria-label="Eliminar valor">${renderIcon("trash", { size: 14 })}</button>
             ` : ""}
           </div>
         </div>

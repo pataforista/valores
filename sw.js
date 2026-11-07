@@ -1,7 +1,7 @@
 /* Valores del Valle CACB — SW (cache simple) */
 
 // Cambio versión para forzar actualización
-const CACHE_NAME = "valores-del-valle-v17";
+const CACHE_NAME = "valores-del-valle-v18";
 const ASSETS = [
   "./",
   "./index.html",
@@ -14,6 +14,7 @@ const ASSETS = [
   "./vendor/chart.umd.min.js",
   "./src/main.js",
   "./src/dom.js",
+  "./src/icons.js",
   "./src/illustrations.js",
   "./src/utils.js",
   "./src/values.js",

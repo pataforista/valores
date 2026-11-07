@@ -4,6 +4,7 @@ import { el } from "./dom.js";
 import { SoundFX, isSoundEnabled, initAudio } from "./audio.js";
 import { CompassAvatar } from "./avatar.js";
 import { attachModalKeyboard } from "./utils.js";
+import { renderIcon } from "./icons.js";
 
 let breathing = false;
 let boxTimer;
@@ -200,11 +201,11 @@ export function initSosModule() {
         document.getElementById("sensoryStep").style.display = "block";
 
         const steps = [
-            { n: 5, title: "5 Cosas que veas", hint: "Levanta la vista de la pantalla. Menciona 5 objetos que veas ahora, luego toca un círculo.", icon: "👁️" },
-            { n: 4, title: "4 Cosas que toques", hint: "Siente 4 texturas con tus manos en tu entorno físico, luego toca una mano por cada una.", icon: "🤚" },
-            { n: 3, title: "3 Sonidos", hint: "Presta atención a tu entorno. Identifica 3 sonidos reales en este momento, luego toca un oído por cada uno.", icon: "👂" },
-            { n: 2, title: "2 Olores", hint: "Respira profundamente. Identifica 2 olores en tu entorno, luego toca una nariz por cada uno.", icon: "👃" },
-            { n: 1, title: "1 Sabor", hint: "Concéntrate en tu boca. Identifica 1 sabor o sensación física de gusto actual, luego toca una lengua.", icon: "👅" }
+            { n: 5, title: "5 cosas que puedas ver", hint: "Observa tu alrededor e identifica 5 objetos reales en tu campo visual.", icon: renderIcon("eye", { size: 28 }) },
+            { n: 4, title: "4 sensaciones táctiles", hint: "Toma contacto con 4 texturas físicas con tus manos o pies.", icon: renderIcon("hand", { size: 28 }) },
+            { n: 3, title: "3 sonidos presentes", hint: "Escucha con atención e identifica 3 sonidos reales a la distancia o cercanos.", icon: renderIcon("ear", { size: 28 }) },
+            { n: 2, title: "2 olores", hint: "Respira hondo e identifica 2 sensaciones olfativas en tu entorno.", icon: renderIcon("nose", { size: 28 }) },
+            { n: 1, title: "1 sabor o sensación bucal", hint: "Lleva tu atención al interior de tu boca e identifica 1 sabor o sensación gustativa.", icon: renderIcon("taste", { size: 28 }) }
         ];
 
         let idx = 0;
@@ -224,7 +225,7 @@ export function initSosModule() {
                 item.setAttribute("role", "button");
                 item.setAttribute("tabindex", "0");
                 item.setAttribute("aria-label", `${s.title}: elemento ${i + 1}`);
-                item.textContent = s.icon;
+                item.innerHTML = s.icon;
                 
                 const activateItem = () => {
                     if (item.classList.contains("checked")) return;
@@ -358,7 +359,7 @@ export function initSosModule() {
     const runTimerStep = (title, icon, hint, seconds) => {
         resetOverlay();
         el.sosModalTitle.textContent = title;
-        document.getElementById("sosIcon").textContent = icon;
+        document.getElementById("sosIcon").innerHTML = icon;
         document.getElementById("sosIllustration").style.display = "block";
         el.sosCountdown.style.display = "flex";
         document.getElementById("genericStep").style.display = "block";
@@ -380,16 +381,16 @@ export function initSosModule() {
         }, 1000));
     };
 
-    document.getElementById("tipTempBtn")?.addEventListener("click", () => runTimerStep("Temperatura", "🧊", "Usa agua fría o un hielo en tus manos.", 30));
-    document.getElementById("tipExerciseBtn")?.addEventListener("click", () => runTimerStep("Intensidad", "🏃‍♂️", "Haz sentadillas o saltos intensos.", 60));
-    document.getElementById("tipBreathBtn")?.addEventListener("click", () => runTimerStep("Respiración", "🌬️", "Inhala 4s, exhala 6s pausadamente.", 60));
+    document.getElementById("tipTempBtn")?.addEventListener("click", () => runTimerStep("Temperatura", renderIcon("thermometer", { size: 36 }), "Aplica frío moderado en rostro o manos.", 30));
+    document.getElementById("tipExerciseBtn")?.addEventListener("click", () => runTimerStep("Intensidad", renderIcon("activity", { size: 36 }), "Realiza 60 segundos de movimiento activo o estiramiento.", 60));
+    document.getElementById("tipBreathBtn")?.addEventListener("click", () => runTimerStep("Respiración", renderIcon("wind", { size: 36 }), "Inhala 4s y exhala 6s pausadamente para activar el parasimpático.", 60));
 
     // Mental Loop Interventions
     document.getElementById("actSosBtn")?.addEventListener("click", () =>
-        runTimerStep("Tomar Distancia (ACT)", "🧘", "Observa este pensamiento como si fuera una nube pasando en el cielo. No intentes atraparla ni alejarla.", 60)
+        runTimerStep("Tomar Distancia (ACT)", renderIcon("leaf", { size: 36 }), "Observa este pensamiento como un evento mental pasajero. No intentes retenerlo ni discutir con él.", 60)
     );
     document.getElementById("dbtSosBtn")?.addEventListener("click", () =>
-        runTimerStep("Cambio de Estado (DBT)", "🌡️", "Enclava tu atención en una sensación física intensa (frío, presión) o un cambio de temperatura.", 90)
+        runTimerStep("Cambio de Estado (DBT)", renderIcon("activity", { size: 36 }), "Enfoca tu atención en una sensación física presente o en la respiración.", 90)
     );
 
     document.getElementById("tipRelaxBtn")?.addEventListener("click", () => {

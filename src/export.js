@@ -3,25 +3,25 @@
 import { getActiveValues } from "./values.js";
 import { getBullseye } from "./bullseye.js";
 import { getCommittedActions } from "./ui_path.js";
-import { copyToClipboard, toast, AREA_LABELS, formatDateText } from "./utils.js";
+import { copyToClipboard, toast, AREA_LABELS, formatDateText, showConfirmModal, showCopyFallbackModal } from "./utils.js";
 import { SoundFX } from "./audio.js";
 
-export function runExport() {
+export async function runExport() {
     const d = new Date().toLocaleDateString();
     let text = `--- Resumen de Valores y Compromisos (${d}) ---\n\n`;
 
     const active = getActiveValues();
     if (active.length > 0) {
-        text += "🌟 Mis Valores Top:\n";
+        text += "Valores principales (Top 10):\n";
         active.forEach((v, i) => {
             text += `${i + 1}. ${v.name}\n`;
         });
     } else {
-        text += "🌟 Sin valores seleccionados aún.\n";
+        text += "Sin valores seleccionados aún.\n";
     }
 
     const bulls = getBullseye();
-    text += "\n🎯 Mi Diana (Satisfacción %):\n";
+    text += "\nEvaluación de la Diana (Alineación %):\n";
     text += `- Trabajo/Educación: ${bulls.work}%\n`;
     text += `- Relaciones: ${bulls.rel}%\n`;
     text += `- Crecimiento: ${bulls.growth}%\n`;
@@ -29,7 +29,7 @@ export function runExport() {
 
     const actions = getCommittedActions();
     if (actions.length > 0) {
-        text += "\n🚀 Mis Compromisos:\n";
+        text += "\nCompromisos de acción:\n";
         actions.forEach((a, i) => {
             text += `\n${i + 1}. [${a.done ? "x" : " "}] ${a.title}\n`;
             text += `   • Área: ${AREA_LABELS[a.area] || a.area}\n`;
@@ -52,15 +52,18 @@ export function runExport() {
         });
     }
 
-    const confirmed = confirm("El texto se copiará al portapapeles de tu dispositivo. Ten en cuenta que otros teclados o apps podrían tener acceso a él.\n\n¿Deseas continuar?");
+    const confirmed = await showConfirmModal(
+        "Copiar Resumen para Terapeuta",
+        "El texto se copiará al portapapeles de tu dispositivo. Ten en cuenta que otros teclados o aplicaciones podrían tener acceso a él. ¿Deseas continuar?",
+        { okText: "Copiar al portapapeles", cancelText: "Cancelar", isDanger: false }
+    );
     if (!confirmed) return;
 
-    copyToClipboard(text).then(ok => {
-        if (ok) {
-            toast("📋 ¡Resumen completo copiado!");
-            SoundFX.success();
-        } else {
-            prompt("El copiado automático no está disponible o ha fallado.\n\nPor favor, copia el siguiente resumen manualmente (Ctrl+C o Cmd+C):", text);
-        }
-    });
+    const ok = await copyToClipboard(text);
+    if (ok) {
+        toast("Resumen copiado al portapapeles");
+        SoundFX.success();
+    } else {
+        await showCopyFallbackModal("Resumen para Terapeuta", text);
+    }
 }

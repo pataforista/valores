@@ -97,7 +97,7 @@ test.describe('Valores del Valle - Smoke Tests', () => {
 
     // Validar que se muestre el header principal
     const brandHeader = page.locator('.brand h1');
-    await expect(brandHeader).toHaveText('Valores del Valle 🌲');
+    await expect(brandHeader).toHaveText(/Valores del Valle/);
 
     // Probar navegación entre pestañas
     const tabs = [
@@ -130,7 +130,7 @@ test.describe('Valores del Valle - Smoke Tests', () => {
 
     // Comprobar que sigue respondiendo e inyecta la cabecera
     const brandHeader = page.locator('.brand h1');
-    await expect(brandHeader).toHaveText('Valores del Valle 🌲');
+    await expect(brandHeader).toHaveText(/Valores del Valle/);
 
     // Restaurar red para los demás tests
     await context.setOffline(false);

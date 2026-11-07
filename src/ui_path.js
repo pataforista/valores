@@ -2,11 +2,12 @@
 
 import { el } from "./dom.js";
 import { getActiveValues } from "./values.js";
-import { LS, safeJSONParse, toast, escapeHTML, copyToClipboard, AREA_LABELS, formatDateText } from "./utils.js";
+import { LS, safeJSONParse, toast, escapeHTML, copyToClipboard, AREA_LABELS, formatDateText, showCopyFallbackModal } from "./utils.js";
 import { SoundFX, isSoundEnabled } from "./audio.js";
 import { CompassAvatar } from "./avatar.js";
 import { updateAchievements } from "./achievements.js";
 import { notifySaved } from "./offlineIndicator.js";
+import { renderIcon } from "./icons.js";
 
 let committedActions = safeJSONParse(localStorage.getItem(LS.actions), []);
 let internalBarriers = [];
@@ -32,8 +33,8 @@ export function initPathModule() {
         const suggested = suggestMindfulnessSkill(val);
         if (suggested) {
             el.mindfulnessSkill.value = suggested;
-            document.getElementById("mindfulnessHint").textContent = `💡 Sugerencia: ${suggested}.`;
-            CompassAvatar.speak(`Creo que "${suggested}" te ayudaría con eso.`, "happy");
+            document.getElementById("mindfulnessHint").textContent = `Sugerencia clínica: ${suggested}.`;
+            CompassAvatar.speak(`La técnica sugerida es "${suggested}".`, "neutral");
         }
     });
 
@@ -200,7 +201,7 @@ function declareCommitment() {
     localStorage.removeItem("vv_pending_action_v1");
     renderActionsList();
     updateAchievements(committedActions);
-    notifySaved("👣 Compromiso guardado");
+    notifySaved("Compromiso guardado");
 
     el.actionForm.reset();
     internalBarriers = [];
@@ -212,9 +213,9 @@ function declareCommitment() {
     if (status) status.textContent = "Declarado";
 
     pendingAction = null;
-    toast("👣 Acción comprometida");
+    toast("Acción comprometida guardada");
     if (isSoundEnabled()) SoundFX.success();
-    CompassAvatar.speak("¡Un paso más en tu sendero!", "happy");
+    CompassAvatar.speak("Compromiso registrado en tu sendero.", "neutral");
 }
 
 function shareCommitment() {
@@ -238,9 +239,9 @@ function shareCommitment() {
 function fallbackShare(text) {
     copyToClipboard(text).then(ok => {
         if (ok) {
-            toast("📋 Resumen copiado al portapapeles");
+            toast("Resumen copiado al portapapeles");
         } else {
-            prompt("El copiado automático no está disponible o ha fallado.\n\nPor favor, copia el siguiente texto de forma manual (Ctrl+C o Cmd+C):", text);
+            showCopyFallbackModal("Compartir compromiso", text);
         }
     });
 }
@@ -289,17 +290,17 @@ export function renderActionsList() {
         
         const isExactDate = a.date && !isNaN(new Date(a.date)) && (a.date.includes("-") || a.date.includes("/"));
         const icsBtnHTML = isExactDate
-            ? '<button class="mini-btn download-ics" title="Descargar recordatorio de calendario (.ics)" aria-label="Descargar recordatorio de calendario">📅</button>'
+            ? `<button class="mini-btn download-ics" title="Descargar recordatorio (.ics)" aria-label="Descargar recordatorio">${renderIcon("calendar", { size: 14 })}</button>`
             : "";
 
         li.innerHTML = `
         <div style="flex:1">
           <strong>${escapeHTML(a.title)}</strong>
-          <p class="hint">${escapeHTML(a.value)} · ${escapeHTML(areaText)}<br>📅 ${escapeHTML(dateText)}</p>
+          <p class="hint">${escapeHTML(a.value)} · ${escapeHTML(areaText)}<br>Fecha límite: ${escapeHTML(dateText)}</p>
         </div>
         ${icsBtnHTML}
-        <button class="mini-btn toggle-action" title="${a.done ? "Marcar como pendiente" : "Marcar como hecha"}" aria-label="Marcar como hecha">${a.done ? "↩" : "✓"}</button>
-        <button class="mini-btn remove-action" title="Eliminar acción" aria-label="Eliminar acción">🗑️</button>
+        <button class="mini-btn toggle-action" title="${a.done ? "Marcar como pendiente" : "Marcar como realizada"}" aria-label="${a.done ? "Marcar como pendiente" : "Marcar como realizada"}">${a.done ? renderIcon("undo", { size: 14 }) : renderIcon("check", { size: 14 })}</button>
+        <button class="mini-btn remove-action" title="Eliminar acción" aria-label="Eliminar acción">${renderIcon("trash", { size: 14 })}</button>
       `;
         if (isExactDate) {
             li.querySelector(".download-ics").onclick = () => downloadIcs(a);
@@ -309,7 +310,7 @@ export function renderActionsList() {
             localStorage.setItem(LS.actions, JSON.stringify(committedActions));
             renderActionsList();
             updateAchievements(committedActions);
-            notifySaved("✅ Estado de acción actualizado");
+            notifySaved("Estado de acción actualizado");
         };
         li.querySelector(".remove-action").onclick = () => {
             const idx = committedActions.indexOf(a);
@@ -317,7 +318,7 @@ export function renderActionsList() {
             localStorage.setItem(LS.actions, JSON.stringify(committedActions));
             renderActionsList();
             updateAchievements(committedActions);
-            notifySaved("🗑️ Acción eliminada");
+            notifySaved("Acción eliminada");
         };
         list.appendChild(li);
     });
@@ -367,7 +368,7 @@ function downloadIcs(a) {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    toast("📅 Recordatorio .ics descargado");
+    toast("Recordatorio .ics descargado");
 }
 
 function suggestMindfulnessSkill(text) {

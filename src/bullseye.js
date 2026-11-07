@@ -5,6 +5,7 @@ import { SoundFX } from "./audio.js";
 import { recordBullseyeUpdate } from "./notifications.js";
 import { notifySaved } from "./offlineIndicator.js";
 import { unlockAchievement } from "./achievements.js";
+import { renderIcon } from "./icons.js";
 
 let bullseyeData = safeJSONParse(localStorage.getItem(LS.bullseye), {
     work: 50,
@@ -175,7 +176,7 @@ export async function initBullseye() {
             container.appendChild(fallback);
         }
         fallback.innerHTML = `
-            <div style="font-size:1.5rem; margin-bottom:8px;">🎯</div>
+            <div style="display:flex; justify-content:center; margin-bottom:8px;">${renderIcon("target", { size: 32 })}</div>
             <strong style="font-size:0.9rem; color:var(--text);">Diana (Valores de Satisfacción)</strong>
             <table role="table" aria-label="Valores de Satisfacción de la Diana" style="width:100%; margin-top:12px; border-collapse:collapse; font-size:0.85rem;">
                 <thead>
@@ -279,7 +280,7 @@ export async function initBullseye() {
         localStorage.setItem(LS.bullseyeHistory, JSON.stringify(bullseyeHistory));
 
         recordBullseyeUpdate();
-        notifySaved("🎯 Diana guardada");
+        notifySaved("Diana guardada");
         
         // Logros de Diana
         try {
@@ -297,7 +298,7 @@ export async function initBullseye() {
             console.error("No se pudieron verificar los logros de la Diana:", err);
         }
 
-        toast("🎯 Diana guardada e historial actualizado");
+        toast("Diana guardada e historial actualizado");
         SoundFX.success();
         updateEvolutionChart();
     });

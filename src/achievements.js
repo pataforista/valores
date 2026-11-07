@@ -5,14 +5,14 @@ import { SoundFX, isSoundEnabled } from "./audio.js";
 
 // Definición de logros
 const ACHIEVEMENTS = [
-    { id: "first_action", label: "Primer paso", desc: "Completaste tu primera acción comprometida.", icon: "👣" },
-    { id: "five_actions", label: "Camino recorrido", desc: "Has completado 5 acciones.", icon: "🌟" },
-    { id: "ten_actions", label: "Compromiso firme", desc: "Has completado 10 acciones.", icon: "🏆" },
-    { id: "bullseye_first", label: "Primera diana", desc: "Guardaste tu primera evaluación de la diana.", icon: "🎯" },
-    { id: "bullseye_week", label: "Constancia", desc: "Has actualizado la diana durante 2 semanas seguidas.", icon: "📅" },
-    { id: "bullseye_100", label: "¡En el centro!", desc: "Alcanzaste el 100% de satisfacción en un área.", icon: "💯" },
-    { id: "first_exposure", label: "Primer paso al abismo", desc: "Completaste tu primera práctica de exposición.", icon: "🌉" },
-    { id: "five_exposures", label: "Caminante valiente", desc: "Completaste 5 prácticas de exposición.", icon: "🧗" },
+    { id: "first_action", label: "Primer paso", desc: "Completaste tu primera acción comprometida." },
+    { id: "five_actions", label: "Camino recorrido", desc: "Has completado 5 acciones comprometidas." },
+    { id: "ten_actions", label: "Compromiso firme", desc: "Has completado 10 acciones comprometidas." },
+    { id: "bullseye_first", label: "Primera diana", desc: "Guardaste tu primera evaluación de la diana." },
+    { id: "bullseye_week", label: "Constancia", desc: "Has actualizado la diana durante 2 semanas seguidas." },
+    { id: "bullseye_100", label: "Alineación plena", desc: "Alcanzaste el 100% de alineación en un área vital." },
+    { id: "first_exposure", label: "Exposición inicial", desc: "Completaste tu primera práctica de exposición." },
+    { id: "five_exposures", label: "Práctica consolidada", desc: "Completaste 5 prácticas de exposición." },
 ];
 
 let achieved = safeJSONParse(localStorage.getItem(LS.achievements), []);
@@ -43,7 +43,7 @@ export function unlockAchievement(id) {
  */
 function celebrate(ach) {
     // Toast especial
-    toast(`🎉 ¡Logro desbloqueado! ${ach.icon} ${ach.label}`);
+    toast(`Logro alcanzado: ${ach.label}`);
 
     // Sonido de éxito
     if (isSoundEnabled()) SoundFX.success();
@@ -53,8 +53,8 @@ function celebrate(ach) {
 
     // Mostrar notificación nativa si está disponible
     if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("🎉 Logro desbloqueado", {
-            body: `${ach.icon} ${ach.label}\n${ach.desc}`,
+        new Notification("Logro alcanzado", {
+            body: `${ach.label}\n${ach.desc}`,
             icon: "./icons/icon-192.png",
         });
     }

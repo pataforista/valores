@@ -80,6 +80,8 @@ export function showPromptModal(title, defaultValue = "") {
     return new Promise((resolve) => {
         const modal = document.createElement("div");
         modal.className = "carousel-modal";
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
         modal.style.cssText = `
             display: flex;
             opacity: 1;
@@ -87,9 +89,9 @@ export function showPromptModal(title, defaultValue = "") {
             z-index: 9999;
         `;
         modal.innerHTML = `
-            <div class="carousel-wrap" style="text-align: left; padding: 24px; max-width: 400px; width: 90%;">
+            <div class="carousel-wrap" style="text-align: left; padding: 24px; max-width: 420px; width: 90%;">
                 <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 12px;"></h3>
-                <input type="text" id="promptInput" style="width: 100%; padding: 10px; margin-bottom: 16px; border: 1px solid var(--ring); border-radius: 8px; background: var(--bg); color: var(--text);" />
+                <input type="text" id="promptInput" style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 16px; border: 1px solid var(--ring); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 0.95rem;" />
                 <div class="inline-actions" style="display: flex; justify-content: flex-end; gap: 8px;">
                     <button class="btn" id="promptCancel">Cancelar</button>
                     <button class="btn primary" id="promptConfirm">Aceptar</button>
@@ -121,18 +123,28 @@ export function showPromptModal(title, defaultValue = "") {
             if (e.key === "Enter") {
                 e.preventDefault();
                 cleanup(input.value.trim());
-            } else if (e.key === "Escape") {
-                e.preventDefault();
-                cleanup(null);
             }
         });
+
+        attachModalKeyboard(modal, () => cleanup(null));
     });
 }
 
-export function showConfirmModal(title, text) {
+export function showConfirmModal(title, text, options = {}) {
     return new Promise((resolve) => {
+        let okText = "Eliminar";
+        let cancelText = "Cancelar";
+        let isDanger = true;
+        if (typeof options === "object") {
+            if (options.okText !== undefined) okText = options.okText;
+            if (options.cancelText !== undefined) cancelText = options.cancelText;
+            if (options.isDanger !== undefined) isDanger = options.isDanger;
+        }
+
         const modal = document.createElement("div");
         modal.className = "carousel-modal";
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
         modal.style.cssText = `
             display: flex;
             opacity: 1;
@@ -140,12 +152,12 @@ export function showConfirmModal(title, text) {
             z-index: 9999;
         `;
         modal.innerHTML = `
-            <div class="carousel-wrap" style="text-align: left; padding: 24px; max-width: 400px; width: 90%;">
+            <div class="carousel-wrap" style="text-align: left; padding: 24px; max-width: 440px; width: 90%;">
                 <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 12px;"></h3>
-                <p style="margin-bottom: 20px; color: var(--muted); font-size: 0.95rem;"></p>
+                <p style="margin-bottom: 20px; color: var(--muted); font-size: 0.95rem; line-height: 1.5;"></p>
                 <div class="inline-actions" style="display: flex; justify-content: flex-end; gap: 8px;">
-                    <button class="btn" id="confirmCancel">Cancelar</button>
-                    <button class="btn danger" id="confirmOk">Eliminar</button>
+                    <button class="btn" id="confirmCancel">${escapeHTML(cancelText)}</button>
+                    <button class="btn ${isDanger ? "danger" : "primary"}" id="confirmOk">${escapeHTML(okText)}</button>
                 </div>
             </div>
         `;
@@ -170,12 +182,47 @@ export function showConfirmModal(title, text) {
             cleanup(false);
         });
 
-        modal.addEventListener("keydown", (e) => {
-            if (e.key === "Escape") {
-                e.preventDefault();
-                cleanup(false);
-            }
-        });
+        attachModalKeyboard(modal, () => cleanup(false));
+    });
+}
+
+export function showCopyFallbackModal(title, text) {
+    return new Promise((resolve) => {
+        const modal = document.createElement("div");
+        modal.className = "carousel-modal";
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.style.cssText = `
+            display: flex;
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 9999;
+        `;
+        modal.innerHTML = `
+            <div class="carousel-wrap" style="text-align: left; padding: 24px; max-width: 500px; width: 92%;">
+                <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 12px;"></h3>
+                <p style="margin-bottom: 12px; color: var(--muted); font-size: 0.9rem;">El copiado automático no está disponible en este navegador. Puedes copiar el texto seleccionado manualmente (Ctrl+C o Cmd+C):</p>
+                <textarea id="copyFallbackArea" rows="6" readonly style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 16px; border: 1px solid var(--ring); border-radius: 8px; background: var(--bg); color: var(--text); font-family: monospace; font-size: 0.85rem; resize: vertical;"></textarea>
+                <div class="inline-actions" style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button class="btn primary" id="copyFallbackClose">Cerrar</button>
+                </div>
+            </div>
+        `;
+        modal.querySelector("h3").textContent = title;
+        const textarea = modal.querySelector("#copyFallbackArea");
+        textarea.value = text;
+
+        document.body.appendChild(modal);
+        textarea.focus();
+        textarea.select();
+
+        const cleanup = () => {
+            modal.remove();
+            resolve();
+        };
+
+        modal.querySelector("#copyFallbackClose").addEventListener("click", cleanup);
+        attachModalKeyboard(modal, cleanup);
     });
 }
 

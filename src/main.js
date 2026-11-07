@@ -1,6 +1,6 @@
 "use strict";
 
-import { LS, toast, safeJSONParse, attachModalKeyboard } from "./utils.js";
+import { LS, toast, safeJSONParse, attachModalKeyboard, showConfirmModal } from "./utils.js";
 import { SoundFX, toggleSound, isSoundEnabled } from "./audio.js";
 import { initBullseye, refreshChart } from "./bullseye.js";
 import { CompassAvatar } from "./avatar.js";
@@ -190,8 +190,12 @@ function initInfoCard() {
 }
 
 function initBackupSystem() {
-    el.manualSaveBtn?.addEventListener("click", () => {
-        const confirmed = confirm("Este archivo se guardará en tu dispositivo como cualquier documento. Guárdalo en un lugar seguro y evita compartirlo por mensajería o correo. ¿Deseas continuar con la descarga?");
+    el.manualSaveBtn?.addEventListener("click", async () => {
+        const confirmed = await showConfirmModal(
+            "Descargar Respaldo",
+            "Este archivo se guardará en tu dispositivo. Guárdalo en un lugar seguro y evita compartirlo por medios no seguros.",
+            { okText: "Descargar respaldo", cancelText: "Cancelar", isDanger: false }
+        );
         if (!confirmed) return;
 
         const fullData = {
@@ -542,10 +546,12 @@ function initResetAll() {
     el.resetBtn?.addEventListener("click", () => {
         if (!deleteModal) {
             // Fallback if modal not found
-            if (confirm("¿Borrar todos los datos?")) {
-                localStorage.clear();
-                window.location.reload();
-            }
+            showConfirmModal("¿Borrar todos los datos?", "Esta acción restablecerá la aplicación a su estado inicial.", { okText: "Borrar todo", isDanger: true }).then(ok => {
+                if (ok) {
+                    localStorage.clear();
+                    window.location.reload();
+                }
+            });
             return;
         }
         // Show modal
