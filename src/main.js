@@ -450,6 +450,7 @@ function initTabs() {
         });
         views.forEach((v, j) => v?.classList.toggle("active", j === i));
         if (setFocus) tabs[i]?.focus();
+        tabs[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
 
         if (views[i]) {
             if (views[i].id === "view-sos") {

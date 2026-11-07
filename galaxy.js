@@ -6,98 +6,24 @@ if (canvas) {
     try {
         const ctx = canvas.getContext("2d");
 
-        let width, height;
-        let particles = [];
+        let width = 0;
+        let height = 0;
+        let motes = [];
+        const MOTE_COUNT = 32;
 
-        // Config - Antigravity Theme
-        const COUNT = 300;
-        const MAGNET_RADIUS = 150;
-        const RING_RADIUS = 100;
-        const WAVE_SPEED = 0.4;
-        const WAVE_AMPLITUDE = 10;
-        const LERP_SPEED = 0.08;
-        const PARTICLE_SIZE = 2;
-        let particleColor = '#5B8C96';
-        function updateParticleColor() {
-            const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
-            if (primary) {
-                particleColor = primary;
-            }
+        let primaryColor = "#4A727C";
+        let isDark = document.body.classList.contains("dark-theme");
+
+        function updateColors() {
+            const style = getComputedStyle(document.documentElement);
+            const p = style.getPropertyValue("--primary").trim();
+            if (p) primaryColor = p;
+            isDark = document.body.classList.contains("dark-theme");
         }
-        const AUTO_ANIMATE = true;
-
-        let mouseX = -1000, mouseY = -1000;
-        let lastMouseMoveTime = Date.now();
-        let virtualMouse = { x: 0, y: 0 };
 
         const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
         let rafId = null;
-
-        function initAntigravity() {
-            resize();
-            updateParticleColor();
-
-            const themeObserver = new MutationObserver(() => {
-                updateParticleColor();
-            });
-            themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-
-            window.addEventListener("resize", resize);
-            window.addEventListener("mousemove", (e) => {
-                mouseX = e.clientX;
-                mouseY = e.clientY;
-                lastMouseMoveTime = Date.now();
-            });
-            // Support touch
-            window.addEventListener("touchmove", (e) => {
-                if (e.touches[0]) {
-                    mouseX = e.touches[0].clientX;
-                    mouseY = e.touches[0].clientY;
-                    lastMouseMoveTime = Date.now();
-                }
-            });
-
-            createParticles();
-            
-            // Only start loop if not prefersReducedMotion
-            if (!prefersReducedMotion) {
-                rafId = requestAnimationFrame(animate);
-            } else {
-                // Render single static frame for reduced motion
-                ctx.clearRect(0, 0, width, height);
-                createParticles();
-                particles.forEach(p => {
-                    ctx.beginPath();
-                    ctx.arc(p.cx, p.cy, PARTICLE_SIZE, 0, Math.PI * 2);
-                    ctx.fillStyle = particleColor;
-                    ctx.globalAlpha = 0.15;
-                    ctx.fill();
-                });
-            }
-
-            // Pause the loop when the tab is hidden
-            document.addEventListener("visibilitychange", () => {
-                if (document.hidden) {
-                    if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
-                } else if (!prefersReducedMotion && rafId == null) {
-                    rafId = requestAnimationFrame(animate);
-                }
-            });
-
-            // IntersectionObserver to pause loop when off-screen
-            if (typeof IntersectionObserver !== 'undefined') {
-                const observer = new IntersectionObserver((entries) => {
-                    entries.forEach(entry => {
-                        if (!entry.isIntersecting) {
-                            if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
-                        } else if (!prefersReducedMotion && rafId == null) {
-                            rafId = requestAnimationFrame(animate);
-                        }
-                    });
-                }, { threshold: 0.05 });
-                observer.observe(canvas);
-            }
-        }
+        let time = 0;
 
         function resize() {
             width = window.innerWidth;
@@ -106,86 +32,140 @@ if (canvas) {
             canvas.height = height;
         }
 
-        function createParticles() {
-            particles = [];
-            for (let i = 0; i < COUNT; i++) {
-                const x = Math.random() * width;
-                const y = Math.random() * height;
-                particles.push({
-                    t: Math.random() * 100,
-                    speed: 0.01 + Math.random() / 50,
-                    mx: x,
-                    my: y,
-                    cx: x,
-                    cy: y,
-                    randomRadiusOffset: (Math.random() - 0.5) * 15
+        function createMotes() {
+            motes = [];
+            for (let i = 0; i < MOTE_COUNT; i++) {
+                motes.push({
+                    x: Math.random() * (width || window.innerWidth),
+                    y: Math.random() * (height || window.innerHeight),
+                    size: 1.5 + Math.random() * 2,
+                    speedY: 0.15 + Math.random() * 0.25,
+                    swaySpeed: 0.001 + Math.random() * 0.002,
+                    swayDist: 20 + Math.random() * 30,
+                    phase: Math.random() * Math.PI * 2,
+                    alpha: 0.15 + Math.random() * 0.25
                 });
             }
         }
 
-        function animate() {
-            rafId = null;
-            if (window.galaxyPaused) {
-                ctx.clearRect(0, 0, width, height);
-                if (!prefersReducedMotion) rafId = requestAnimationFrame(animate);
-                return;
+        function drawValleyLayer(baseYRatio, amp, freq, phase, color) {
+            const baseY = height * baseYRatio;
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            ctx.lineTo(0, baseY + Math.sin(phase) * amp);
+
+            const step = 24;
+            for (let x = step; x <= width + step; x += step) {
+                const y = baseY + Math.sin(x * freq + phase) * amp + Math.cos(x * freq * 0.5 + phase * 0.7) * (amp * 0.5);
+                ctx.lineTo(x, y);
             }
+
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        function renderFrame() {
             ctx.clearRect(0, 0, width, height);
 
-            let destX = mouseX;
-            let destY = mouseY;
+            // Ambient background gradient
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            if (isDark) {
+                bgGrad.addColorStop(0, "rgba(15, 23, 42, 0)");
+                bgGrad.addColorStop(0.6, "rgba(30, 41, 59, 0.25)");
+                bgGrad.addColorStop(1, "rgba(74, 114, 124, 0.12)");
+            } else {
+                bgGrad.addColorStop(0, "rgba(240, 242, 245, 0)");
+                bgGrad.addColorStop(0.5, "rgba(91, 140, 150, 0.04)");
+                bgGrad.addColorStop(1, "rgba(74, 114, 124, 0.08)");
+            }
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
 
-            // Auto-animate if idle
-            if (AUTO_ANIMATE && Date.now() - lastMouseMoveTime > 2000) {
-                const time = Date.now() * 0.001;
-                destX = width / 2 + Math.sin(time * 0.5) * (width / 4);
-                destY = height / 2 + Math.cos(time * 0.5 * 2) * (height / 4);
+            // Valley contours in bottom third (very gentle, breathing rhythm)
+            const breathWave = Math.sin(time * 0.0006) * 6;
+            
+            if (isDark) {
+                drawValleyLayer(0.82, 16 + breathWave, 0.002, time * 0.0002, "rgba(45, 62, 82, 0.22)");
+                drawValleyLayer(0.88, 12 - breathWave * 0.5, 0.003, time * 0.0003 + 2, "rgba(30, 41, 59, 0.35)");
+            } else {
+                drawValleyLayer(0.82, 16 + breathWave, 0.002, time * 0.0002, "rgba(91, 140, 150, 0.05)");
+                drawValleyLayer(0.88, 12 - breathWave * 0.5, 0.003, time * 0.0003 + 2, "rgba(74, 114, 124, 0.07)");
             }
 
-            // Smooth virtual mouse
-            virtualMouse.x += (destX - virtualMouse.x) * 0.05;
-            virtualMouse.y += (destY - virtualMouse.y) * 0.05;
-
-            particles.forEach(p => {
-                p.t += p.speed;
-
-                const dx = p.mx - virtualMouse.x;
-                const dy = p.my - virtualMouse.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-
-                let targetX = p.mx;
-                let targetY = p.my;
-
-                if (dist < MAGNET_RADIUS) {
-                    const angle = Math.atan2(dy, dx);
-                    const wave = Math.sin(p.t * WAVE_SPEED + angle) * (WAVE_AMPLITUDE);
-                    const currentRingRadius = RING_RADIUS + wave + p.randomRadiusOffset;
-
-                    targetX = virtualMouse.x + currentRingRadius * Math.cos(angle);
-                    targetY = virtualMouse.y + currentRingRadius * Math.sin(angle);
+            // Floating gentle breeze motes
+            motes.forEach(m => {
+                if (!prefersReducedMotion) {
+                    m.y -= m.speedY;
+                    if (m.y < -20) {
+                        m.y = height + 20;
+                        m.x = Math.random() * width;
+                    }
                 }
 
-                // Lerp to target
-                p.cx += (targetX - p.cx) * LERP_SPEED;
-                p.cy += (targetY - p.cy) * LERP_SPEED;
-
-                // Draw
-                const distToMouse = Math.sqrt(Math.pow(p.cx - virtualMouse.x, 2) + Math.pow(p.cy - virtualMouse.y, 2));
-                const distFromRing = Math.abs(distToMouse - RING_RADIUS);
-                let opacity = 0.1 + (1 - Math.min(distFromRing / 100, 1)) * 0.4;
+                const sway = Math.sin(time * m.swaySpeed + m.phase) * m.swayDist;
+                const drawX = m.x + sway;
+                const drawY = m.y;
 
                 ctx.beginPath();
-                ctx.arc(p.cx, p.cy, PARTICLE_SIZE, 0, Math.PI * 2);
-                ctx.fillStyle = particleColor;
-                ctx.globalAlpha = Math.max(0, opacity);
+                ctx.arc(drawX, drawY, m.size, 0, Math.PI * 2);
+                ctx.fillStyle = primaryColor;
+                ctx.globalAlpha = isDark ? m.alpha * 0.8 : m.alpha * 0.6;
                 ctx.fill();
             });
 
-            if (!prefersReducedMotion) rafId = requestAnimationFrame(animate);
+            ctx.globalAlpha = 1.0;
         }
 
-        initAntigravity();
+        function animate(now) {
+            rafId = null;
+            if (window.galaxyPaused) {
+                if (!prefersReducedMotion) rafId = requestAnimationFrame(animate);
+                return;
+            }
+
+            time = now || performance.now();
+            renderFrame();
+
+            if (!prefersReducedMotion) {
+                rafId = requestAnimationFrame(animate);
+            }
+        }
+
+        function init() {
+            resize();
+            updateColors();
+            createMotes();
+
+            const themeObserver = new MutationObserver(() => {
+                updateColors();
+                if (prefersReducedMotion) renderFrame();
+            });
+            themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+            window.addEventListener("resize", () => {
+                resize();
+                if (prefersReducedMotion) renderFrame();
+            }, { passive: true });
+
+            if (prefersReducedMotion) {
+                renderFrame();
+            } else {
+                rafId = requestAnimationFrame(animate);
+            }
+
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) {
+                    if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
+                } else if (!prefersReducedMotion && rafId == null) {
+                    rafId = requestAnimationFrame(animate);
+                }
+            });
+        }
+
+        init();
     } catch (e) {
-        console.error("Antigravity background failed initialization:", e);
+        console.error("Valle atmosphere canvas failed initialization:", e);
     }
 }

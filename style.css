@@ -233,21 +233,20 @@ body.dark-theme .tab-btn.active {
   color: var(--primary);
 }
 
-.tab-btn::after {
-  content: '';
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%) scaleX(0);
-  width: 20px;
-  height: 3px;
-  background: var(--primary);
-  border-radius: 2px;
-  transition: transform var(--transition-base);
+.crisis-notice-card {
+  border: 1px solid rgba(91, 140, 150, 0.25);
+  background: var(--primary-muted);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--text-secondary);
 }
 
-.tab-btn.active::after {
-  transform: translateX(-50%) scaleX(1);
+.crisis-notice-card strong {
+  color: var(--primary);
 }
 
 .tab-btn:focus-visible,
@@ -313,6 +312,7 @@ main {
   font-size: 0.85rem;
   color: var(--muted);
   margin-bottom: 12px;
+  overflow-wrap: anywhere;
 }
 
 .btn {
@@ -518,6 +518,7 @@ body.dark-theme .btn.primary:hover {
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-sm);
   transition: all var(--transition-base);
+  min-width: 0;
 }
 
 .rank-item:hover {
@@ -558,6 +559,9 @@ body.dark-theme .btn.primary:hover {
   font-weight: 600;
   font-size: var(--text-sm);
   color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Drag state más sutil */
@@ -1843,6 +1847,26 @@ textarea:focus-visible {
   opacity: 1;
 }
 
+.sos-action-large.primary {
+  background: var(--primary-muted);
+  border-color: rgba(91, 140, 150, 0.3);
+  color: var(--primary);
+}
+
+.sos-action-large.primary::before {
+  background: var(--primary);
+  opacity: 1;
+}
+
+.sos-action-large.secondary {
+  background: var(--surface);
+  border-color: var(--glass-border);
+}
+
+.sos-action-large.secondary::before {
+  background: var(--primary-light);
+}
+
 .sos-action-large.danger {
   background: var(--danger-soft);
   border-color: rgba(224, 122, 95, 0.2);
@@ -2086,15 +2110,19 @@ textarea:focus-visible {
 
   .tabs {
     position: sticky;
-    top: 0;
-    background: rgba(240, 242, 245, 0.92);
-    backdrop-filter: blur(8px);
+    top: 56px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     z-index: 40;
-    padding: 8px 10px;
-    margin: 8px 0 12px;
+    padding: 6px 8px;
+    margin: 8px auto 14px;
     overflow-x: auto;
     justify-content: flex-start;
     scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
   }
 
   .tabs::-webkit-scrollbar {
@@ -2185,33 +2213,7 @@ textarea:focus-visible {
 
 /* Bullet-proof centering applied in main block */
 
-/* --- Overflow + alignment hardening --- */
-.rank-item {
-  min-width: 0;
-}
 
-.rank-num {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  flex: 0 0 28px;
-  background: var(--ring);
-  color: #1e293b;
-  font-weight: 700;
-  font-size: 0.78rem;
-}
-
-.rank-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.hint {
-  overflow-wrap: anywhere;
-}
 
 
 
@@ -2352,8 +2354,8 @@ textarea:focus-visible {
   border-color: var(--danger);
 }
 .avatar-float.minimized {
-  width: 50px !important;
-  height: 50px !important;
+  width: 48px !important;
+  height: 48px !important;
   overflow: visible;
   cursor: pointer;
   bottom: 20px;
@@ -2364,17 +2366,24 @@ textarea:focus-visible {
   display: none !important;
 }
 .avatar-float.minimized::before {
-  content: "🧭";
-  font-size: 1.8rem;
+  content: "";
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
-  background: var(--card);
+  width: 48px;
+  height: 48px;
+  background: var(--surface);
   border: 2px solid var(--primary);
   border-radius: 50%;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: var(--shadow-md);
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="%235b8c96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>');
+  background-repeat: no-repeat;
+  background-position: center;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+.avatar-float.minimized:hover::before {
+  transform: scale(1.05);
+  border-color: var(--primary-dark);
 }
 .avatar-float.minimized .avatar-toggle-btn {
   top: -4px;
@@ -2390,6 +2399,19 @@ textarea:focus-visible {
   list-style: none;
   padding: 0;
   margin: 0;
+}
+
+.empty-state-item {
+  list-style: none;
+  background: var(--surface);
+  border: 1px dashed var(--glass-border);
+  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-5);
+  margin: var(--space-2) 0;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 .action-item {
@@ -2757,6 +2779,10 @@ body.dark-theme #themeBtn .svg-sun {
   gap: 12px;
 }
 
+.mt-8 {
+  margin-top: 8px;
+}
+
 .mt-16 {
   margin-top: 16px;
 }
@@ -2776,16 +2802,7 @@ body.dark-theme #themeBtn .svg-sun {
   justify-content: flex-end;
 }
 
-.sos-main-actions {
-  display: grid;
-  gap: 12px;
-}
 
-.sos-action-large {
-  width: 100%;
-  padding: 16px;
-  font-size: 1rem;
-}
 
 .sos-grid {
   display: grid;
@@ -2892,6 +2909,76 @@ body.dark-theme #themeBtn .svg-sun {
 
 .text-primary {
   color: var(--primary);
+}
+
+.panel-title-spaced {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.form-check-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-grid {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.guide-list {
+  padding-left: 1.2rem;
+  margin: 4px 0;
+}
+
+.modal-icon-circle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.footer-summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+  margin: 12px 0;
+  outline: none;
+  font-size: 0.9rem;
+}
+
+.danger-notice-box {
+  border: 1px solid var(--danger);
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  margin-top: 8px;
+}
+
+.icon-inline-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.crisis-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.crisis-notice-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
 .avatar-title {
@@ -3001,55 +3088,66 @@ body.dark-theme .tabs {
   }
   
   .avatar-float {
-    bottom: 12px;
-    right: 12px;
+    bottom: 16px;
+    right: 16px;
   }
 
   .avatar-container {
-    width: 72px;
-    height: 72px;
+    width: 58px;
+    height: 58px;
   }
 
+  /* En móviles, la burbuja se ancla como pill superior sutil bajo las pestañas
+     para no tapar botones interactivos ni campos inferiores */
   .avatar-bubble {
-    max-width: 180px;
+    position: fixed;
+    top: 104px;
+    left: 16px;
+    right: 16px;
+    margin: 0 auto;
+    max-width: 360px;
+    width: fit-content;
+    border-radius: var(--radius-full);
+    padding: 8px 16px;
+    text-align: center;
+    background: var(--surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-md);
     font-size: 0.8rem;
-    padding: 10px;
+    z-index: 2600;
+  }
+
+  .avatar-bubble::after {
+    display: none;
   }
 }
 
-@media (max-width: 400px) {
-  .avatar-container {
-    width: 60px;
-    height: 60px;
-  }
-}
-
-/* Con 6 pestañas (incluida la crítica SOS), hay que ajustar el espaciado para
-   que todas quepan sin depender de que el usuario descubra el scroll táctil.
-   480px cubre también teléfonos grandes como iPhone Pro Max (430px). */
 @media (max-width: 480px) {
   .tabs {
+    top: 52px;
     gap: 4px;
+    padding: 4px 6px;
   }
 
   .tab-btn {
-    padding: 8px 9px;
-    font-size: 0.7rem;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+    min-height: 36px;
+    scroll-snap-align: center;
   }
 
-  /* La burbuja de Brújula es pointer-events:none (nunca bloquea clics),
-     pero en pantallas angostas su ancho por defecto (180px) todavía tapa
-     visualmente botones y campos a ancho completo durante los ~4s que
-     está visible. Se reduce su huella para minimizar la superposición. */
   .avatar-container {
-    width: 56px;
-    height: 56px;
+    width: 50px;
+    height: 50px;
   }
 
   .avatar-bubble {
-    max-width: 140px;
+    top: 96px;
+    max-width: 320px;
     font-size: 0.75rem;
-    padding: 8px;
+    padding: 6px 12px;
   }
 }
 

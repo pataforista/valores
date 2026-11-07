@@ -147,9 +147,9 @@
     <div id="view-bullseye" class="view" role="tabpanel" aria-labelledby="tab-bullseye">
       <div class="bullseye-wrap">
         <section class="card-panel">
-          <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div class="panel-title panel-title-spaced">
             <span>La Diana</span>
-            <label style="font-size:0.8rem; font-weight:500; cursor:pointer; display:flex; align-items:center; gap:6px;">
+            <label class="form-check-label">
               <input type="checkbox" id="showNumbersToggle" checked />
               Mostrar números
             </label>
@@ -169,25 +169,30 @@
 
           <div class="diana-sliders-container">
             <div class="slider-row">
-              <label>Trabajo / Educación <span id="num-work">50</span></label>
-              <input id="input-work" type="range" min="0" max="100" value="50" />
+              <label for="input-work">Trabajo / Educación <span id="num-work">50</span></label>
+              <input id="input-work" type="range" min="0" max="100" value="50" aria-label="Alineación en Trabajo y Educación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" />
             </div>
             <div class="slider-row">
-              <label>Relaciones <span id="num-rel">50</span></label>
-              <input id="input-rel" type="range" min="0" max="100" value="50" />
+              <label for="input-rel">Relaciones <span id="num-rel">50</span></label>
+              <input id="input-rel" type="range" min="0" max="100" value="50" aria-label="Alineación en Relaciones" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" />
             </div>
             <div class="slider-row">
-              <label>Crecimiento / Salud <span id="num-growth">50</span></label>
-              <input id="input-growth" type="range" min="0" max="100" value="50" />
+              <label for="input-growth">Crecimiento / Salud <span id="num-growth">50</span></label>
+              <input id="input-growth" type="range" min="0" max="100" value="50" aria-label="Alineación en Crecimiento y Salud" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" />
             </div>
             <div class="slider-row">
-              <label>Ocio / Tiempo libre <span id="num-leisure">50</span></label>
-              <input id="input-leisure" type="range" min="0" max="100" value="50" />
+              <label for="input-leisure">Ocio / Tiempo libre <span id="num-leisure">50</span></label>
+              <input id="input-leisure" type="range" min="0" max="100" value="50" aria-label="Alineación en Ocio y Tiempo libre" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" />
+            </div>
+
+            <div class="slider-scale-legend">
+              <span>0 = Lejos de mis valores</span>
+              <span>100 = Plena coherencia</span>
             </div>
 
             <div class="row-actions">
-              <button class="btn primary" id="bullseyeSaveBtn" type="button">Guardar</button>
-              <button class="btn danger" id="bullseyeResetBtn" type="button">Reiniciar</button>
+              <button class="btn primary" id="bullseyeSaveBtn" type="button">Guardar evaluación</button>
+              <button class="btn secondary" id="bullseyeResetBtn" type="button">Reiniciar</button>
             </div>
           </div>
         </section>
@@ -290,10 +295,10 @@
           <div class="section-divider"></div>
 
           <div class="field-group">
-            <label>Barreras internas (pensamientos, emociones o impulsos)</label>
+            <label for="internalBarrier">Barreras internas (pensamientos, emociones o impulsos)</label>
             <div class="form-row two">
               <input id="internalBarrier" type="text" placeholder="Ej: autocrítica, ansiedad, pereza" maxlength="200" />
-              <select id="mindfulnessSkill">
+              <select id="mindfulnessSkill" aria-label="Estrategia de mindfulness">
                 <option value="Defusión">Defusión (desengancharse)</option>
                 <option value="Expansión">Expansión (hacer espacio)</option>
                 <option value="Aceptación">Aceptación (permitir la experiencia)</option>
@@ -315,10 +320,10 @@
           <div class="section-divider"></div>
 
           <div class="field-group">
-            <label>Barreras externas y plan de contingencia</label>
+            <label for="externalBarrier">Barreras externas y plan de contingencia</label>
             <div class="form-row two">
               <input id="externalBarrier" type="text" placeholder="Ej: falta de transporte, agenda apretada" maxlength="200" />
-              <input id="externalPlan" type="text" placeholder="Plan: pedir ayuda, cambiar horario, etc." maxlength="200" />
+              <input id="externalPlan" type="text" placeholder="Plan: pedir ayuda, cambiar horario, etc." aria-label="Plan de contingencia" maxlength="200" />
             </div>
             <div class="inline-actions">
               <button class="btn primary" type="button" id="addExternalBarrier">Agregar barrera</button>
@@ -372,7 +377,7 @@
           <span>Guía clínica</span>
         </button>
         <div class="guide-panel" id="leavesGuidePanel" style="display: none;">
-          <div style="display: grid; gap: 0.6rem;">
+          <div class="guide-grid">
             <div>
               <span class="guide-tag">Cuándo usar</span>
               <p>Te quedas atrapado en un pensamiento repetitivo o discutes con él. Útil cuando hay fusión cognitiva activa.</p>
@@ -383,7 +388,7 @@
             </div>
             <div>
               <span class="guide-tag">Preguntas clave</span>
-              <ul style="padding-left: 1.2rem; margin: 4px 0;">
+              <ul class="guide-list">
                 <li>¿Qué notas al dejar que el pensamiento pase en lugar de agarrarlo?</li>
                 <li>¿El pensamiento desapareció o simplemente siguió su curso?</li>
                 <li>¿Qué pasa cuando intentas empujarlo o retenerlo?</li>
@@ -404,9 +409,9 @@
         </div>
 
         <!-- Entrada del Pensamiento -->
-        <div class="leaf-input-row" style="margin-top: 1rem; display: flex; gap: 8px;">
+        <div class="leaf-input-row">
           <input type="text" id="leafInput" class="input-field" placeholder="¿Qué pensamiento pones en la hoja? (Enter para lanzar)" maxlength="120" />
-          <button class="btn primary" id="addLeafBtn" type="button" style="white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;">
+          <button class="btn primary icon-inline-text" id="addLeafBtn" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             <span>Dejar ir</span>
           </button>
@@ -598,27 +603,28 @@
 
     <!-- SOS View (Steam Out) -->
     <div id="view-sos" class="view" role="tabpanel" aria-labelledby="tab-sos">
-      <section class="card-panel" style="border:2px solid var(--danger); background:rgba(224,122,95,0.05); margin-bottom:16px;">
-        <p style="margin:0; font-size:0.9rem; line-height:1.5;">
-          <strong>¿Te sientes en crisis?</strong> Si sientes que puedes hacerte daño, sal de esta app y contacta a emergencias o una línea de crisis de tu país. Estas herramientas complementan, pero no sustituyen, la atención profesional inmediata.
+      <div class="crisis-notice-card" role="note" aria-label="Aviso de atención en crisis">
+        <svg class="icon-svg crisis-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <p class="crisis-notice-text">
+          <strong>¿Te sientes en crisis?</strong> Si sientes que puedes hacerte daño o estás en una situación de riesgo inminente, sal de esta app y contacta al servicio de urgencias médicas o a las líneas de crisis de tu país. Estas herramientas de regulación complementan, pero no sustituyen, la atención profesional inmediata.
         </p>
-      </section>
+      </div>
       <section class="card-panel hero-sos">
         <div class="panel-title">
-          <span>SOS · Enfoque</span>
-          <span class="badge-danger">Urgente</span>
+          <span>SOS · Regulación y Pausa</span>
+          <span class="status-pill">Regulación</span>
         </div>
-        <p class="hint">Técnicas para recuperar el control cuando la emoción te abruma.</p>
+        <p class="hint">Técnicas breves paso a paso para recuperar el anclaje cuando la intensidad emocional te desborda.</p>
         <div class="sos-main-actions">
-          <button class="btn danger large sos-action-large" id="sos54321Btn" style="display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+          <button class="btn primary large sos-action-large icon-inline-text" id="sos54321Btn">
             <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>Técnica 5-4-3-2-1 (Sensorial)</span>
           </button>
-          <button class="btn primary large sos-action-large" id="sosCategoriesBtn" style="display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+          <button class="btn secondary large sos-action-large icon-inline-text" id="sosCategoriesBtn">
             <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             <span>Categorías (Cognitivo)</span>
           </button>
-          <button class="btn secondary large sos-action-large" id="sosHeelsBtn" style="display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+          <button class="btn secondary large sos-action-large icon-inline-text" id="sosHeelsBtn">
             <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/><circle cx="12" cy="12" r="4"/></svg>
             <span>Anclaje al Suelo (Somático)</span>
           </button>
@@ -751,7 +757,7 @@
         hacerlo aquí:</p>
 
       <div class="footer-coffee-wrapper">
-        <a href="https://buymeacoffee.com/herramente" target="_blank" class="btn primary coffee-btn" style="display:inline-flex; align-items:center; gap:8px;">
+        <a href="https://buymeacoffee.com/herramente" target="_blank" class="btn primary coffee-btn icon-inline-text">
           <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
           <span>Colaborar con el proyecto</span>
         </a>
@@ -762,10 +768,10 @@
       <p class="medical-warning">
         Esta aplicación está orientada en los principios de la Terapia de Aceptación y Compromiso (ACT) y la Terapia Dialéctica Conductual (DBT).
       </p>
-      <p class="medical-warning" style="border:1px solid var(--danger); padding:8px; border-radius:8px; background:rgba(224,122,95,0.05); margin-top:8px;">
+      <p class="medical-warning danger-notice-box">
         <strong>Atención en crisis:</strong> Si te encuentras en una situación de riesgo inminente o desborde inmanejable, acude al servicio de urgencias médicas más cercano o contacta con las líneas telefónicas de asistencia en crisis de tu localidad.
       </p>
-      <p class="medical-warning" style="margin-top:8px;">
+      <p class="medical-warning mt-8">
         <em>Basado en los marcos teóricos de Russ Harris y Steven Hayes.</em>
       </p>
     </details>
@@ -777,7 +783,7 @@
 
   <div id="deleteModal" class="carousel-modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="carousel-wrap delete-modal-content">
-      <div class="modal-icon-circle" style="display:flex; justify-content:center; align-items:center; margin-bottom:12px;">
+      <div class="modal-icon-circle">
         <svg class="icon-svg" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
       </div>
       <h3 id="deleteModalTitle">¿Restablecer aplicación?</h3>

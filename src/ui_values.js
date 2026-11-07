@@ -314,6 +314,16 @@ export function renderActiveList() {
       ? "Selecciona hasta 10 valores"
       : `${count}/10 seleccionados`;
 
+  if (count === 0) {
+    const li = document.createElement("li");
+    li.className = "empty-state-item";
+    li.innerHTML = `
+      <p class="hint" style="margin: 0; padding: var(--space-3) var(--space-4); text-align: center; font-style: italic;">Tu selección de prioridades está vacía. Selecciona valores de la baraja inferior pulsando en sus tarjetas para sumarlos a tu brújula.</p>
+    `;
+    el.list.appendChild(li);
+    return;
+  }
+
   active.forEach((v, i) => {
     const isNew = !lastRenderedIds.has(v.id);
     const li = document.createElement("li");
@@ -325,10 +335,10 @@ export function renderActiveList() {
       <div class="grab" title="Arrastrar para reordenar" aria-hidden="true">≡</div>
       <div class="rank-name">${escapeHTML(v.name)}</div>
       <div class="rank-arrows">
-        ${i > 0 ? `<button class="arrow-btn" data-from="${i}" data-to="${i - 1}" title="Subir">▲</button>` : "<span class=\"arrow-placeholder\"></span>"}
-        ${i < active.length - 1 ? `<button class="arrow-btn" data-from="${i}" data-to="${i + 1}" title="Bajar">▼</button>` : "<span class=\"arrow-placeholder\"></span>"}
+        ${i > 0 ? `<button class="arrow-btn" data-from="${i}" data-to="${i - 1}" title="Subir prioridad" aria-label="Subir prioridad de ${escapeHTML(v.name)}">${renderIcon("arrowUp", { size: 14 })}</button>` : "<span class=\"arrow-placeholder\"></span>"}
+        ${i < active.length - 1 ? `<button class="arrow-btn" data-from="${i}" data-to="${i + 1}" title="Bajar prioridad" aria-label="Bajar prioridad de ${escapeHTML(v.name)}">${renderIcon("arrowDown", { size: 14 })}</button>` : "<span class=\"arrow-placeholder\"></span>"}
       </div>
-      <button class="mini-btn remove-btn" data-id="${v.id}">✕</button>
+      <button class="mini-btn remove-btn" data-id="${v.id}" title="Quitar de mi Top 10" aria-label="Quitar ${escapeHTML(v.name)} de mi Top 10">${renderIcon("cross", { size: 14 })}</button>
     `;
 
     // Desktop drag-and-drop

@@ -186,10 +186,13 @@ export function initSosModule() {
     const finishSos = () => {
         resetOverlay();
         document.getElementById("genericStep").style.display = "block";
-        document.getElementById("sosStepTitle").textContent = "Completado";
-        document.getElementById("sosStepHint").textContent = "Has vuelto al presente. Respira hondo.";
+        document.getElementById("sosStepTitle").textContent = "Pausa completada";
+        document.getElementById("sosStepHint").textContent = "Has vuelto al momento presente. Tómate un segundo para sentir el apoyo de tus pies y respirar a tu ritmo.";
         el.sosProgressBar.style.width = "100%";
-        el.sosNextBtn.style.display = "none";
+        el.sosNextBtn.style.display = "inline-flex";
+        el.sosNextBtn.disabled = false;
+        el.sosNextBtn.textContent = "Volver al inicio";
+        el.sosNextBtn.onclick = closeOverlay;
         if (isSoundEnabled()) SoundFX.success();
         CompassAvatar.speak("Lo has hecho muy bien. Te noto más en calma.", "happy");
     };

@@ -282,6 +282,17 @@ export function renderActionsList() {
     const list = el.actionsList;
     if (!list) return;
     list.innerHTML = "";
+
+    if (committedActions.length === 0) {
+        const li = document.createElement("li");
+        li.className = "empty-state-item";
+        li.innerHTML = `
+            <p class="hint" style="margin: 0; padding: var(--space-3) var(--space-4); text-align: center; font-style: italic;">Aún no tienes compromisos activos. Selecciona un valor arriba, define un paso pequeño y declara tu compromiso para verlo en tu sendero.</p>
+        `;
+        list.appendChild(li);
+        return;
+    }
+
     committedActions.forEach(a => {
         const li = document.createElement("li");
         li.className = `action-item ${a.done ? "done" : ""}`;

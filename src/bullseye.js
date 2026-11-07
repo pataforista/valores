@@ -1,6 +1,6 @@
 "use strict";
 
-import { LS, safeJSONParse, toast, AREA_LABELS } from "./utils.js";
+import { LS, safeJSONParse, toast, AREA_LABELS, showConfirmModal } from "./utils.js";
 import { SoundFX } from "./audio.js";
 import { recordBullseyeUpdate } from "./notifications.js";
 import { notifySaved } from "./offlineIndicator.js";
@@ -241,11 +241,13 @@ export async function initBullseye() {
     Object.keys(inputs).forEach(key => {
         if (!inputs[key]) return;
         inputs[key].value = bullseyeData[key];
+        inputs[key].setAttribute("aria-valuenow", bullseyeData[key]);
         if (nums[key]) nums[key].textContent = bullseyeData[key];
 
         inputs[key].addEventListener("input", (e) => {
             const val = parseInt(e.target.value);
             bullseyeData[key] = val;
+            inputs[key].setAttribute("aria-valuenow", val);
             if (nums[key]) nums[key].textContent = val;
             updateChart();
 
@@ -303,10 +305,20 @@ export async function initBullseye() {
         updateEvolutionChart();
     });
 
-    document.getElementById("bullseyeResetBtn")?.addEventListener("click", () => {
+    document.getElementById("bullseyeResetBtn")?.addEventListener("click", async () => {
+        const confirmed = await showConfirmModal(
+            "¿Reiniciar La Diana?",
+            "Esta acción restablecerá los 4 cuadrantes al valor inicial (50) y limpiará el historial de evolución guardado.",
+            { okText: "Sí, reiniciar", cancelText: "Cancelar", isDanger: false }
+        );
+        if (!confirmed) return;
+
         bullseyeData = { work: 50, rel: 50, growth: 50, leisure: 50 };
         Object.keys(inputs).forEach(key => {
-            if (inputs[key]) inputs[key].value = 50;
+            if (inputs[key]) {
+                inputs[key].value = 50;
+                inputs[key].setAttribute("aria-valuenow", 50);
+            }
             if (nums[key]) nums[key].textContent = 50;
         });
         updateChart();
@@ -315,7 +327,7 @@ export async function initBullseye() {
         bullseyeHistory = [];
         localStorage.removeItem(LS.bullseyeHistory);
         updateEvolutionChart();
-        toast("Reiniciado");
+        toast("Diana restablecida");
     });
 
     // Toggle score numbers visibility

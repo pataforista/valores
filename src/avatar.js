@@ -79,7 +79,17 @@ export const CompassAvatar = (function () {
         const isMinimized = localStorage.getItem("vv_avatar_minimized") === "true";
         if (isMinimized) {
             root.classList.add("minimized");
-            if (toggleBtn) toggleBtn.innerHTML = renderIcon("compass", { size: 14 });
+            if (toggleBtn) {
+                toggleBtn.innerHTML = renderIcon("compass", { size: 14 });
+                toggleBtn.setAttribute("aria-label", "Restaurar Brújula");
+                toggleBtn.setAttribute("title", "Restaurar Brújula");
+            }
+        } else {
+            if (toggleBtn) {
+                toggleBtn.innerHTML = renderIcon("cross", { size: 14 });
+                toggleBtn.setAttribute("aria-label", "Minimizar Brújula");
+                toggleBtn.setAttribute("title", "Minimizar Brújula");
+            }
         }
 
         toggleBtn?.addEventListener("click", (e) => {
@@ -87,6 +97,8 @@ export const CompassAvatar = (function () {
             const minimized = root.classList.toggle("minimized");
             localStorage.setItem("vv_avatar_minimized", minimized ? "true" : "false");
             toggleBtn.innerHTML = minimized ? renderIcon("compass", { size: 14 }) : renderIcon("cross", { size: 14 });
+            toggleBtn.setAttribute("aria-label", minimized ? "Restaurar Brújula" : "Minimizar Brújula");
+            toggleBtn.setAttribute("title", minimized ? "Restaurar Brújula" : "Minimizar Brújula");
         });
 
         // Clicking the minimized indicator restores it
@@ -95,7 +107,11 @@ export const CompassAvatar = (function () {
                 if (e.target === toggleBtn) return;
                 root.classList.remove("minimized");
                 localStorage.setItem("vv_avatar_minimized", "false");
-                if (toggleBtn) toggleBtn.innerHTML = renderIcon("cross", { size: 14 });
+                if (toggleBtn) {
+                    toggleBtn.innerHTML = renderIcon("cross", { size: 14 });
+                    toggleBtn.setAttribute("aria-label", "Minimizar Brújula");
+                    toggleBtn.setAttribute("title", "Minimizar Brújula");
+                }
                 speak("Brújula disponible.", "neutral");
             }
         });
