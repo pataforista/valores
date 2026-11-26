@@ -1,183 +1,218 @@
 # Revisión diagnóstica y plan de mejora — Valores del Valle
 
-*Fecha: 2026-07-18 · Alcance: todo el código de la app (HTML, CSS, JS, SW, manifest)*
-*Segunda revisión: actualiza y sustituye el diagnóstico del 2026-07-05.*
+*Fecha: 2026-11-25 · Alcance: toda la app (HTML, CSS, JS, SW, manifest, tests) + verificación visual manual (11 capturas desktop/móvil 375px/dark)*
+*Tercera revisión: actualiza y sustituye el diagnóstico del 2026-07-18.*
+*Verificación del 2026-11-26: puertas de calidad en verde y los 14 hallazgos reconfirmados contra el código en `7689e86` y con 11 capturas nuevas; ver §F.*
 
 ## Resumen ejecutivo
 
-Desde la revisión anterior se resolvió la mayor parte de los errores funcionales y de accesibilidad: hoy existe restauración de respaldo, diccionario único de áreas en español, validación y visualización de la fecha del compromiso, drag táctil restringido al asa ≡ (más flechas ▲▼), edición/borrado de valores personalizados con Top 10 migrado a IDs, buscador y filtros del mazo, SMART completo (S, M, A, T + recursos), Web Share, fuentes Outfit self-hosted, SW network-first para navegación, tokens de color unificados, `aria-label` en cabecera, y ejercicios SOS operables con teclado.
+**Veredicto: la app está cerca del uso clínico, pero aún no lo cumple sin reservas.** Las puertas de calidad están en verde por primera vez (ESLint limpio, Playwright 9/9, `check-sw-assets` OK, SW v19 con todos los módulos precacheados) y la mayor parte del plan de julio está resuelta: export terapéutico completo, sugeridor normalizado, toasts sin pisarse, Diana con historial y gráfica, recordatorios `.ics`, validación profunda del respaldo, modales propios en lugar de `prompt()`, iconografía SVG, cabecera colapsada en menú "⋯" y fondo "valle" temático.
 
-Sin embargo, esta revisión encuentra **una regresión crítica que rompe el modo offline** (la razón de ser de la PWA): los módulos `src/dom.js` y `src/illustrations.js` se agregaron al código pero **no** a la lista de precarga del service worker. También quedan pendientes del plan anterior dos bloques grandes (la depuración de `style.css` y la infraestructura de calidad) y aparecen varios bugs menores nuevos.
+Lo que **impide declarar lista la versión clínica** hoy:
+
+1. **Dos bugs funcionales altos**: la tecla Escape roba el foco al menú de cabecera desde cualquier contexto (rompe el teclado en modales/SOS), y el reordenamiento táctil del Top 10 acumula listeners en cada render (fantasmas duplicados y reorders aplicados N veces: el orden se baraja solo con el uso).
+2. **Un bug visual visible**: el banner "Paso sugerido" de Exposición aparece vacío cuando la jerarquía está vacía (`display:flex` del CSS anula el atributo `hidden`).
+3. **Brújula (burbuja + avatar) solapa la barra de pestañas y campos de formulario en ≤480px**, en todas las pantallas móviles revisadas.
+4. **Arranque saturado**: primer uso muestra a la vez modal de info, onboarding, badge offline y saludo del avatar (4 capas de atención compitiendo).
+5. **Inconsistencias estéticas**: botón "Sugerir habilidad" violeta fuera de paleta con pulso infinito, controles de formulario con accent azul del navegador junto a sliders teal, y emojis residuales en toasts/onboarding/glosario pese a la migración SVG declarada.
+
+En fidelidad ACT el producto es sólido (clarificación por mazo, diana tipo bullseye, acción comprometida con barreras y habilidades, defusión con hojas que *regresan*, exposición con disposición y puntuación por interferencia, TIP/DBT, avisos de crisis y criterio de seguridad). Quedan tres matices clínicos: el logro "Alineación plena (100%)" contradice el principio de valores-como-dirección, la validación SMART obliga a marcar todo (invita a tic mecánico en vez de reflexión) y el registro de exposición guarda como "antes" la puntuación inicial y no la última vigente.
 
 ---
 
-## A. Estado de los hallazgos de la revisión anterior
+## A. Estado de los hallazgos de la revisión anterior (2026-07-18)
 
 | Ref. anterior | Hallazgo | Estado |
 |---|---|---|
-| A1 | Respaldo sin restauración | ✅ Resuelto (`main.js:134-170`, botón 📤) |
-| A2 | Claves de área en inglés visibles | ✅ Resuelto (`AREA_LABELS` en `utils.js:14-19`) |
-| A3 | Fecha del compromiso ignorada | ✅ Resuelto (valida futura, se muestra en resumen y lista) |
-| A4 | Scroll bloqueado en Top 10 móvil | ✅ Resuelto (drag solo desde `.grab` + flechas) |
-| A5–A11 | Hint de cartas, re-render del mazo, valores personalizados, ruido, tema, "0s", boxTimer | ✅ Resueltos (render incremental en `updateSingleCardState`, edición/borrado, clase `danger`, icono ☀️ al cargar, `stopBreathing()` al cambiar de pestaña) |
-| A12 | Tipografía rota offline | ✅ Resuelto (WOFF2 self-hosted en `/fonts/` + caché + CSP sin Google Fonts) |
-| A13 | Caché frágil | ✅ Resuelto (network-first para navegación, `sw.js:69-84`) |
-| A14 | `illustrations.js` muerto | ◐ Parcial: `getDomainForValue` ya se usa para filtrar el mazo; `DOMAIN_ILLUSTRATIONS` sigue muerto |
-| B1 | Contrastes WCAG | ✅ Resuelto (parches al final de `style.css:2245-2254`), aunque con `!important` — ver C1 |
-| B2 | SOS sin teclado | ✅ Resuelto (role="button" + tabindex + Enter/Espacio en sensory-items y burbujas; los dots de la intro ahora son `<button>`) |
-| B3 | Botones solo emoji | ✅ Resuelto (`aria-label` explícitos) |
-| B4 | GSAP ignora reduced-motion | ◐ Parcial: transiciones de vistas, avatar y burbuja ya lo respetan; **faltan** las entradas de cartas (`ui_values.js:137`) y de ítems del ranking (`ui_values.js:302`) |
-| C1 | style.css duplicado/muerto | ❌ Pendiente (2 324 líneas; ver B1 de esta revisión) |
-| C2 | Colores de marca inconsistentes | ✅ Resuelto (meta/manifest/CSS alineados en `#5B8C96`, theme-color por esquema) |
-| C3 | Estilos inline masivos | ◐ Parcial: el footer y modales migraron a clases; persisten ~25 inline (filtros del mazo `index.html:81-94`, botones SOS, etc.) |
-| C4 | Etiquetas de la Diana | ✅ Resuelto (iconos + texto horizontal inyectados por `injectIcons`) |
-| C5 | Iconografía emoji | ❌ Pendiente |
-| C6 | Partículas rosas fuera de paleta | ❌ Pendiente (`galaxy.js:17`, `#FF9FFC`) |
-| C7 | Cabecera desbordada en móvil | ❌ Pendiente (ahora son 8 botones; en ≤768 px consume aún más espacio) |
-| C8 | Avatar tapa contenido | ❌ Pendiente |
-| D1–D6 | Mejoras de utilidad | ◐ D1 (filtros), D4 (Web Share) y D6 (SMART) hechas; D2 (historial Diana), D3 (export completo) y D5 (recordatorios .ics) pendientes |
-| E1–E5 | Infraestructura | ◐ E1 resuelto (`src/dom.js`); E2 pendiente (`initBullseye(el)` sigue con el parámetro fantasma); E3 pendiente (iconos pesados); E4 pendiente (sin README/LICENSE/lint/tests); E5 resuelto (manifest con description y nombre limpio) |
+| B0 | SW sin `dom.js`/`illustrations.js` (offline muerto) | ✅ Resuelto + script `scripts/check-sw-assets.js` (pasa); CACHE v19 |
+| B1 | `style.css` 2 324 líneas con duplicados/muertos | ◐ Mejorado: 3 341 líneas pero sin duplicados de `.values-grid`/`.carousel-dots`; quedan muertos puntuales (ver B14) |
+| B2 | Export terapeuta incompleto | ✅ Resuelto (`export.js`: valor, área, fecha, barreras int./ext. con habilidad y plan) |
+| B3 | Sugeridor proponía opción inexistente | ✅ Resuelto (normaliza acentos; solo opciones del select) |
+| B4 | Toasts pisados | ✅ Resuelto (timer único + duración proporcional) |
+| B5 | MutationObserver de la Diana | ✅ Resuelto (eliminado; `initBullseye()` sin parámetro fantasma) |
+| B6 | Filtro "Solo Top 10" no expulsaba la carta | ✅ Resuelto (`toggleValue` re-renderiza) |
+| B7 | Renombrar valor desvincula compromisos | ◐ Parcial: sincroniza `actions`, **no** `exposureItems` (ver B11) |
+| B8 | `galaxy.js` sin guarda de canvas | ✅ Resuelto |
+| B9 | `prompt()`/`confirm()` nativos | ✅ Resuelto (`showPromptModal`/`showConfirmModal`) |
+| B10 | Restos muertos SOS | ◐ Parcial: HTML limpio; `dom.js:48` y `sos.js:167` aún referencian `sosTapArea` |
+| B11 | Respaldo sin validación profunda | ✅ Resuelto (`validateBackup` con forma por elemento) |
+| B12 | Accesibilidad restante (reduced-motion, aria-pressed, asa) | ✅ Resuelto |
+| C5/C6 | Emojis y partículas fuera de paleta | ◐ Parcial: SVG propio en UI; quedan emojis en textos (ver B9) y partículas ya tematizadas ✅ |
+| C7/C8 | Cabecera móvil y avatar | ◐ Parcial: menú "⋯" ✅; avatar minimizable/ocultable ✅ pero la burbuja sigue solapando (ver B4) |
+| D2/D5 | Historial Diana y `.ics` | ✅ Resueltos |
+| E3/E4 | Iconos PWA e infraestructura | ◐ Parcial: README/LICENSE/ESLint/Playwright ✅; **sin CI**; iconos siguen pesando 616 KB |
 
 ---
 
 ## B. Hallazgos de esta revisión
 
-### B0. El service worker no precachea `src/dom.js` ni `src/illustrations.js` — **CRÍTICO (regresión offline)**
+### B1. Escape roba el foco al menú de cabecera desde cualquier contexto — **alto**
 
-`sw.js:5-36` lista los módulos a precachear, pero al crear `src/dom.js` (usado por casi todos los módulos) y al empezar a usar `src/illustrations.js` (importado por `ui_values.js:8`) nadie los añadió a `ASSETS`.
+`main.js` (`initHeaderMenu`) registra `document.addEventListener("keydown")` que ante Escape ejecuta `hideMenu()` y `toggleBtn.focus()` **sin comprobar si el menú está abierto**. Consecuencia: cerrar el overlay SOS, un modal o el onboarding con Escape teleporta el foco al botón "⋯" del header, anulando la restauración de foco de `attachModalKeyboard` y dejando al usuario de teclado perdido fuera del diálogo. Corrección: early-return si `!menu.classList.contains("active")`.
 
-Consecuencia: en una instalación nueva, sin conexión, el navegador no puede resolver esos dos imports, **todo el grafo de módulos ES falla y la app queda muerta offline** (pantalla sin interactividad). En instalaciones con uso previo online puede funcionar de rebote porque el fetch handler cachea en runtime lo que se pidió alguna vez, pero no está garantizado. Es exactamente el escenario para el que existe la PWA (usarla en crisis, sin señal).
+### B2. Listeners táctiles acumulados en el Top 10 — **alto**
 
-Corrección: añadir ambos a `ASSETS`, subir `CACHE_NAME` a v10, y añadir a la rutina de despliegue la regla "todo import nuevo entra en ASSETS" (o un mini-script que compare `src/*.js` contra `sw.js` y falle si difieren).
+`ui_values.js`: `renderActiveList()` termina con `addTouchReorder(el.list)`, pero `el.list` es el mismo `<ul>` persistente (solo se limpia su `innerHTML`). Cada render (cada agregar/quitar/reordenar) añade un juego nuevo de `touchstart/touchmove/touchend/touchcancel`. Tras N interacciones, un solo arrastre táctil crea N fantasmas y dispara `reorderValues` N veces: el orden final queda barajado y la memoria crece. Corrección: registrar los listeners una sola vez (flag o `AbortController` por elemento) o mover `addTouchReorder` a `initValuesModule`.
 
-### B1. `style.css` sigue siendo la deuda principal — **alto**
+### B3. Banner "Paso sugerido" vacío con jerarquía vacía — **medio (visual)**
 
-2 324 líneas (eran 2 435), 36 `!important`, y persisten las definiciones múltiples y el CSS muerto detectados en la revisión anterior:
+`exposure.js` oculta el banner con `banner.hidden = true`, pero `.next-step-banner { display: flex; }` (`style.css:1517`) tiene precedencia sobre el atributo `hidden`. Captura `08-mobile-miedos.png`: caja "PASO SUGERIDO / Practicar este" sin texto con cero situaciones. Corrección: `.next-step-banner[hidden] { display: none; }` o usar clase.
 
-- `.values-grid` definido 3 veces (líneas 294, 1299, 1934) y `.card-container` 4+ veces (301, 1306, 1474, 1944, más media queries 2047, 2077).
-- Sistema completo de volteo sin ningún uso en JS/HTML: `.card-face` (423, 1481, 1956, 2111…), `.card-front`, `.card-back`, `.card.flipped` (1403), `.card-tooltip` (1354-1377, 2086).
-- Bloques huérfanos: `.marker-*` (701-737), `.compass-glass` (829), `.character-body` (843), `.moomin-*` (876), `.breath-circle` (1532-1541, el JS usa `.breath-square`), `.carousel-item` (984).
-- `.carousel-dots`/`.dot` duplicados con tamaños distintos (959-975 vs 999-1016).
-- Los arreglos de contraste (2245-2254) son parches `!important` encima de las definiciones viejas en vez de corregirlas en origen.
+### B4. Brújula solapa navegación y campos en móvil — **medio**
 
-Sigue aplicando la conclusión anterior: depurar este archivo es prerequisito de cualquier mejora estética seria; puede quedar en ~1 400 líneas sin cambiar la apariencia.
+En las 7 capturas móviles la burbuja de diálogo tapa la barra de pestañas (oculta la pestaña activa) y el avatar flota sobre inputs (búsqueda en Valores, campo de hoja en Hojas, select en Sendero). `pointer-events: none` evita bloquear clics, pero visualmente cubre controles primarios: es el problema C8/A1 de revisiones anteriores sin resolver de fondo. Corrección de fondo propuesta en PLAN_ESTETICA: en ≤768px la burbuja como franja fija inferior por debajo del contenido interactivo, o `IntersectionObserver` que la suprima cuando solape CTAs.
 
-### B2. Export para terapeuta sigue incompleto — **alto**
+### B5. Primer arranque con cuatro capas simultáneas — **medio (carga cognitiva)**
 
-`export.js:30-36` solo imprime título y estado de cada compromiso. Omite el valor asociado, el área, la **fecha** (dato central del compromiso), las barreras internas con su habilidad mindfulness y las externas con su plan — precisamente lo que un terapeuta necesita revisar. Todo está ya en el objeto `action`; es solo formatear.
+Secuencia actual: badge offline a los 500 ms (`offlineIndicator.js`), modal "Sobre esta herramienta" a los 500 ms (`main.js`), onboarding a los 800 ms (`onboarding.js`) y saludo del avatar a los 1 000 ms (`avatar.js`). Captura `01-first-launch-desktop.png`: onboarding encima del modal de info apilado detrás. Corrección: cadena única — onboarding primero; al cerrarlo, saludo del avatar; el modal de info solo desde el menú; el badge offline solo cuando realmente no hay conexión o al guardar.
 
-### B3. El sugeridor de habilidades puede sugerir una opción que no existe — **medio**
+### B6. El estado vacío promete tarjetas clicables que no lo son — **medio (UX)**
 
-`ui_path.js:263-277`: para "miedo" devuelve `"Coraje"`, pero el `<select id="mindfulnessSkill">` (`index.html:235-241`) solo tiene Defusión, Expansión, Aceptación, Contacto con valores y Autocompasión. Asignar `select.value = "Coraje"` falla en silencio: el hint y el avatar anuncian una sugerencia que el select no refleja. Además `"estres"` (sin tilde) nunca coincide con lo que escribe un usuario ("estrés") y la comparación no normaliza acentos en general. Corrección: mapear solo a opciones existentes y comparar con `normalize("NFD")` sin diacríticos.
+`renderActiveList` dice: "Selecciona valores de la baraja inferior **pulsando en sus tarjetas**…", pero `renderCards` solo vincula el botón "Agregar/Quitar"; pulsar la tarjeta no hace nada. El onboarding repite la misma promesa. Corrección preferida: hacer la tarjeta completa accionable (`role="button"`/`tabindex` o click delegado en `.card` que alterne), manteniendo los botones de editar/borrar exclusivos de valores personalizados.
 
-### B4. Toasts que se pisan entre sí — **medio**
+### B7. Paleta inconsistente: violeta fuera de marca y accents azules del navegador — **medio (estética)**
 
-`utils.js:30-36`: cada llamada programa `remove("show")` a los 1 200 ms sin cancelar el timer anterior. Dos toasts seguidos (patrón común: "¡Agregado!" + "Máximo 10 valores") hacen que el timer del primero oculte el segundo casi de inmediato. Corrección: guardar el timer y `clearTimeout` al reentrar; de paso, duración proporcional al largo del mensaje (pendiente D7 anterior).
+- `.btn-suggest` (`style.css:1217`): degradado a `#a78bfa` (violeta) + `animation: pulse 2s infinite`; es el único elemento no-teal de toda la UI y pulsa sin parar (captura `06-mobile-sendero.png`).
+- `accent-color: var(--primary)` solo cubre `.slider-row input[type="range"]` (991) y `.willingness-check input[type="checkbox"]` (1495). El checkbox "Mostrar números" de la Diana y el slider de volumen del ruido marrón quedan con el azul por defecto del navegador (capturas `05` y `09`). Corrección: regla global `input[type="checkbox"], input[type="range"] { accent-color: var(--primary); }` y re-tematizar `.btn-suggest` (teal + sin pulso infinito, o pulso solo al hover/focus).
 
-### B5. Observer de tema en la Diana recarga los mismos PNG en cada cambio de clase — **medio**
+### B8. Sendero en móvil: campos gemelos truncados y bloque SMART denso — **medio (UX)**
 
-`bullseye.js:152-165`: un `MutationObserver` sobre `class` de `<body>` vuelve a ejecutar `preparePointImages()` + `injectIcons()` ante **cualquier** cambio de clase, pero los iconos no dependen del tema: recarga y re-rasteriza exactamente las mismas imágenes sin efecto visual. El observer nunca se desconecta. Corrección: eliminarlo (o dejarlo solo si algún día hay iconos por tema). Aprovechar para quitar el parámetro fantasma `initBullseye(el)` (E2 anterior).
+`.form-row.two` (`style.css:1428`) no apila en pantallas chicas: a 375px las barreras internas/externas muestran dos inputs lado a lado con placeholders cortados ("Ej: falta de transp…", "Plan: pedir ayud…"). Además el formulario completo (select + textarea + 2 selects + fecha + 4 cartas SMART + 3 recursos + 2 secciones de barreras) es la pantalla de mayor carga cognitiva de la app; el gate actual exige marcar S, M, A, T y ≥1 recurso para poder continuar, lo que invita a tic mecánico en lugar de reflexión clínica. Corrección: media query que apile `.form-row.two` bajo 560px; convertir SMART en divulgación progresiva (acordeón "Revisar criterios SMART" con resumen de estado) y cambiar el gate por guía: permitir preparar el compromiso mostrando qué criterios faltan y por qué importan.
 
-### B6. Filtro "Solo Top 10" no expulsa la carta al quitarla — **bajo**
+### B9. Emojis residuales tras la migración SVG — **medio (consistencia)**
 
-Con el checkbox activo, pulsar "Quitar" en una carta solo actualiza su botón (`updateSingleCardState`, `ui_values.js:141-156`) pero la carta ya no cumple el filtro y sigue visible hasta el próximo render. Corrección: si `deckOnlySelected` está activo, re-ejecutar `renderCards()` tras el toggle.
+Quedan en: toasts de `main.js` (💾 ✅ ❌ 🎉 🟢 🔴), `ui_path.js` (⚠️), `notifications.js` (🔔 ⏳ 🎯 🌬️), `offlineIndicator.js` (✅ 💾 🔄), `onboarding.js` (🌲🧭🔒1️⃣…🌟 y campo `icon`), `glossary.js` (📖), `leaves.js` (🍃 en cada hoja), banner de actualización del SW (✨) y el toast de cierre del onboarding (`🚀`, `onboarding.js:168`); el toast de logro de `achievements.js` ya no lleva emoji. Renderizan distinto por plataforma y contradicen el set SVG propio ya existente (`icons.js`). Corrección: sustituir por `renderIcon()` o eliminar el glifo (los toasts no necesitan icono).
 
-### B7. Renombrar un valor personalizado desvincula sus compromisos — **bajo**
+### B10. Glosario y onboarding sin semántica de diálogo — **medio (accesibilidad)**
 
-Las acciones guardan el valor por **nombre** (`ui_path.js:63`, `opt.value = v.name`). Si el usuario edita el nombre de un valor personalizado (`editCustomValue`), los compromisos ya declarados conservan el nombre viejo. Corrección de fondo: guardar `valueId` en la acción y resolver el nombre al renderizar (con migración de datos existentes); mientras tanto, al renombrar, actualizar también las acciones que lo referencian.
+A diferencia de los modales de `utils.js` (role/aria-modal/focus trap), `showGlossary()` y `showOnboarding()` crean overlays sin `role="dialog"`, sin `aria-modal`, sin trampa de foco y con `modal.focus()` sobre un `<div>` no enfocable: el Escape propio no dispara hasta que el foco entra por clic/Tab, y los lectores de pantalla no anuncian el diálogo ni inertizan el fondo. Corrección: reutilizar `attachModalKeyboard` + atributos, enfocar el primer control y restaurar foco al cerrar. Faltan además: enlace "saltar al contenido" y navegación por flechas dentro del menú "⋯" (patrón ARIA menu).
 
-### B8. `galaxy.js` revienta si falta el canvas — **bajo**
+### B11. Integridad de datos de exposición y sincronización de renombres — **bajo**
 
-`galaxy.js:3-4` hace `canvas.getContext("2d")` antes del check `if (canvas)` de la línea 138. Si el canvas no existe, lanza TypeError antes de llegar a la guarda. Mover el `getContext` dentro de `initAntigravity()`.
+- `saveExposureLog` guarda `interferenceBefore: currentItem.interference` (puntuación **inicial**) en lugar de `getCurrentInterference(item)` (la vigente tras prácticas previas); `finishDuringStage` pre-rellena "después" con la inicial también. En re-prácticas, la serie antes→después del registro terapéutico no encadena.
+- `editCustomValue` sincroniza `LS.actions` al renombrar pero no `LS.exposureItems` (guardan el valor por nombre): la jerarquía conserva el nombre viejo.
 
-### B9. Edición de valores con `prompt()`/`confirm()` — **bajo**
+### B12. Notificaciones y logros: funciones muertas o sin cablear — **bajo**
 
-`ui_values.js:188-228`: los `prompt()` nativos rompen la estética cuidada de la app, no se pueden estilizar, y en modo standalone de iOS se muestran con el origen del sitio. Sustituir por un mini-modal reutilizando el patrón de `deleteModal`.
+- `requestNotificationPermission()` nunca se llama: sin permiso previo, las notificaciones nativas (logros, recordatorios) jamás aparecen y nadie puede activarlas desde la UI.
+- `checkActions`/`checkBullseyeUpdate` re-disparan el mismo aviso en cada intervalo (60 min por defecto) sin dedupe ni snooze: ruido garantizado con la app abierta.
+- `updateReminderConfig()` y `getAchievementList()` no tienen llamadores: no existe UI de configuración de recordatorios ni panel de logros (el README anuncia "Logros" como módulo; hoy solo existen toast+confeti). Decidir: construir el panel de logros y el ajuste de recordatorios, o podar el código muerto.
 
-### B10. Restos muertos en el flujo SOS — **bajo**
+### B13. Precache del SW frágil y silencioso — **bajo (robustez)**
 
-`#sosTapArea` y `#sosBackBtn` (`index.html:620-623, 632`) nunca se muestran: ningún ejercicio actual usa contador de toques ni navegación hacia atrás, pero `resetOverlay`/`closeOverlay` los siguen gestionando. Eliminarlos junto con su CSS, o reintroducir el ejercicio de toques que los usaba.
+`sw.js`: `cache.addAll(ASSETS).catch(() => {})` es todo-o-nada y traga el error; si un solo asset falla (404 puntual, cuota), la instalación queda sin precache y el modo offline muere sin ningún aviso en consola. Corrección: `Promise.allSettled` con `cache.put` por asset + `console.warn` de los fallidos.
 
-### B11. Restauración de respaldo sin validación profunda — **bajo**
+### B14. Deuda de mantenimiento — **bajo**
 
-`main.js:147-160` valida solo que existan las claves de primer nivel; un JSON con `values: ["a", {}]` o `actions: [{...sin title}]` se escribe tal cual a localStorage y puede dejar la app en estado raro tras el reload. Validar forma mínima de cada elemento (ids numéricos, acciones con title/área/fecha) y rechazar el resto con un mensaje claro.
-
-### B12. Accesibilidad restante — **medio**
-
-- Entradas de cartas y de ranking animan con GSAP sin respetar `prefers-reduced-motion` (`ui_values.js:137, 302`) — resto del B4 anterior.
-- El estado del botón de sonido/tema se comunica solo por emoji; añadir `aria-pressed` o actualizar el `aria-label` ("Silenciar sonido" / "Activar sonido").
-- El `<div class="grab">` del ranking no es enfocable; el reordenamiento por teclado existe vía flechas ▲▼, así que basta marcar el asa `aria-hidden="true"`.
+- Sin CI: lint, tests y `check-sw-assets` existen pero nada los ejecuta en push/PR (`.github/workflows` no existe).
+- Iconos PWA: 341 KB + 220 KB + 54 KB = 616 KB precacheados (compresibles a <80 KB totales).
+- `style.css` (3 341 líneas): selectores muertos `.card-container:hover .card-face::after` y `.marker:hover` (2184-2190), comentario "Storybook Brújula (Moomin Style)" (1058), parches `!important` de `.card-container`/`.card-title` (2468-2476) que deberían vivir en la definición base; 25 `!important` en total.
+- Menores: la tabla fallback de la Diana pierde su `<thead>` al actualizarse (`updateChart`); `audio.js` y `sos.js:69` lanzan TypeError si el navegador no tiene `AudioContext`; Hojas no limita lanzamientos manuales (`MAX_LEAVES_ON_STREAM` solo aplica a regresos); los timers de exposición siguen corriendo al cambiar de pestaña; `target="_blank"` del footer sin `rel="noopener"`.
 
 ---
 
-## C. Mejoras propuestas (siguen vigentes del plan anterior)
+## C. Evaluación clínica (fidelidad ACT/DBT)
 
-1. **Historial de la Diana** (D2 anterior): guardar snapshot fechado en cada "Guardar" y graficar evolución — Chart.js ya está cargado. Es el dato de progreso más valioso para el seguimiento terapéutico.
-2. **Recordatorios .ics** por acción comprometida (D5): funciona offline y sin permisos; Notifications API como segunda iteración.
-3. **Cabecera móvil** (C7): agrupar acciones secundarias (respaldo, restaurar, info, ayuda) en un menú "⋯" o mover las pestañas a barra inferior fija.
-4. **Avatar minimizable** (C8) y reducido en viewports chicos.
-5. **Iconos SVG** (C5) y partículas tematizadas con la paleta (C6).
-6. **CSP**: `style-src` aún necesita `'unsafe-inline'` por los estilos inline; al completar la migración a clases (C3) se puede endurecer.
-7. **Optimizar iconos PWA** (E3): `icon-512.png` 342 KB y maskable 220 KB; comprimibles a <60 KB.
-8. **README + LICENSE + ESLint + smoke test Playwright + CI** (E4): sigue sin existir nada de esto; un test que cargue la app, cambie pestañas y verifique que no hay errores de consola habría detectado B0 automáticamente.
+**Fortalezas** (verificadas en código y capturas): mazo de 58 valores con dominios (clarificación tipo VSQ); diana con escala invertida explicada (100 = centro) e historial fechado; acción comprometida con barreras internas→habilidad de mindfulness y externas→plan; defusión "Hojas en el Agua" con pensamientos que **regresan** (modela correctamente el ejercicio clínico, con guía y aterrizaje); exposición puntuada por *interferencia con el valor* (no SUDs), con disposición declarada como requisito de inicio, metáforas clásicas, criterio de seguridad por trauma y registro centrado en la acción; SOS con anclaje sensorial/cognitivo/somático y TIP con aviso médico; avisos de crisis y de no-sustitución profesional visibles y bien redactados; privacidad local explicada en onboarding.
+
+**Matices a corregir**:
+1. **C1 — Logro "Alineación plena" (100%)**: celebrar el 100 en un área contradice "los valores son direcciones, no metas" (la app misma lo enseña). Reencuadrar el logro como constancia o retirarlo.
+2. **C2 — Gate SMART absoluto**: exigir S+M+A+T+R para continuar convierte una herramienta reflexiva en un formulario que se marca en automático; mejor mostrar criterios faltantes con explicación y dejar la decisión al usuario (o al terapeuta).
+3. **C3 — Cadena antes→después** del registro de exposición (ver B11): sin ella, la gráfica de progreso que revisaría un terapeuta no encadena entre sesiones.
+
+---
+
+## D. Carga cognitiva por módulo (revisión visual)
+
+| Módulo | Veredicto | Nota |
+|---|---|---|
+| Cabecera + menú ⋯ | ✅ Bueno | 9 acciones secundarias colapsadas; falta navegación por flechas |
+| Valores | ✅ Bueno | Estados vacíos guiados; corregir promesa de tarjeta clicable (B6) |
+| Diana | ✅ Bueno | Escala explicada con anclas; checkbox "Mostrar números" fuera de paleta (B7) |
+| Sendero | ⚠️ Denso | Formulario largo + gate SMART (B8); placeholders truncados en móvil |
+| Hojas | ✅ Excelente | Guía clínica plegable, aterrizaje en 3 preguntas; avatar solapa el input (B4) |
+| Miedos | ✅ Bueno | Wizard de 3 fases claro; banner vacío (B3) |
+| SOS | ✅ Bueno | Jerarquía clara: 3 acciones primarias grandes + secundarias; aviso de crisis arriba |
+| Onboarding | ✅ Bueno | 8 pasos explícitos con objetivo por paso; apilado con otros popups (B5) y con emojis (B9) |
+
+---
+
+## E. Accesibilidad (WCAG 2.2 AA)
+
+Cumple: roles/estados de tabs con flechas, modales de `utils.js` con trampa de foco y restauración, `aria-pressed` en tema/sonido, `aria-label` en iconos, `aria-hidden` en asa de drag, `prefers-reduced-motion` en animaciones GSAP/canvas/gráficas, contraste corregido en ambos temas, foco visible, textos en español con `lang="es"`.
+
+Pendiente: B1 (foco), B10 (semántica de diálogos, skip link, flechas en menú), B7 parcialmente (indicador de estado del checkbox de volumen solo por color azul/teal no es problema AA, pero el pulso infinito de `.btn-suggest` es movimiento distractor evitable).
 
 ---
 
 ## Plan de corrección por fases
 
-Esfuerzo: **S** < 1 h · **M** 1-4 h · **L** > 4 h.
+Esfuerzo: **S** < 1 h · **M** 1-4 h · **L** > 4 h. Cada tarea tiene su issue en `bd` (referencia entre paréntesis).
 
-### Fase 0 — Urgente (hoy)
+### Fase 0 — Bugs que bloquean el uso clínico
 | # | Tarea | Ref | Esfuerzo |
 |---|---|---|---|
-| 0.1 | Añadir `src/dom.js` y `src/illustrations.js` a `ASSETS`, subir `CACHE_NAME` a v10 | B0 | S |
-| 0.2 | Verificación manual offline (DevTools → Network offline → recarga desde instalación limpia) | B0 | S |
+| 0.1 | Escape: early-return si el menú no está abierto | B1 | S |
+| 0.2 | Listeners táctiles del Top 10 una sola vez | B2 | S |
+| 0.3 | `.next-step-banner[hidden] { display:none }` | B3 | S |
+| 0.4 | Pruebas Playwright nuevas: Escape no roba foco; reorder táctil repetido conserva orden; banner oculto con jerarquía vacía | B1-B3 | M |
 
-### Fase 1 — Bugs funcionales
+### Fase 1 — UX y accesibilidad visibles
 | # | Tarea | Ref | Esfuerzo |
 |---|---|---|---|
-| 1.1 | Export terapeuta completo: valor, área, fecha, barreras int./ext. con habilidad y plan | B2 | S |
-| 1.2 | Sugeridor: mapear solo a opciones existentes + normalizar acentos | B3 | S |
-| 1.3 | Toast: cancelar timer previo + duración proporcional | B4 | S |
-| 1.4 | Quitar MutationObserver de la Diana y el parámetro `initBullseye(el)` | B5 | S |
-| 1.5 | Re-render del mazo al quitar con "Solo Top 10" activo | B6 | S |
-| 1.6 | Acciones referenciadas por `valueId` con migración (o sincronizar nombre al renombrar) | B7 | M |
-| 1.7 | Guarda de canvas en galaxy.js | B8 | S |
-| 1.8 | Validación profunda del respaldo restaurado | B11 | S-M |
+| 1.1 | Brújula en franja inferior fija en ≤768px (o supresión por solape) | B4 | M |
+| 1.2 | Secuencia de arranque: onboarding → saludo; info solo desde menú; badge solo offline/guardado | B5 | S |
+| 1.3 | Tarjetas del mazo clicables + ajustar textos de estado vacío/onboarding | B6 | S |
+| 1.4 | Semántica de diálogo en glosario/onboarding + skip link + flechas en menú ⋯ | B10 | M |
+| 1.5 | Apilar `.form-row.two` en móvil; SMART como revisión progresiva con guía en vez de gate | B8, C2 | M |
 
-### Fase 2 — Accesibilidad y pulido de interacción
+### Fase 2 — Estética y datos clínicos
 | # | Tarea | Ref | Esfuerzo |
 |---|---|---|---|
-| 2.1 | Reduced-motion en entradas de cartas y ranking | B12 | S |
-| 2.2 | `aria-pressed`/labels dinámicos en sonido y tema; `aria-hidden` en el asa ≡ | B12 | S |
-| 2.3 | Modal propio para editar valores (sustituir `prompt`) | B9 | M |
-| 2.4 | Eliminar restos muertos del SOS (tap-area, back) | B10 | S |
+| 2.1 | `accent-color` global + re-tematizar `.btn-suggest` sin pulso infinito | B7 | S |
+| 2.2 | Erradicar emojis restantes (toasts, onboarding, glosario, badge, hojas, banner SW) | B9 | M |
+| 2.3 | Encadenar interferenceBefore/After vigente + sincronizar renombres con exposureItems | B11, C3 | S |
+| 2.4 | Reencuadrar o retirar logro "Alineación plena" | C1 | S |
 
-### Fase 3 — Saneamiento de CSS (prerequisito estético)
+### Fase 3 — Funciones huérfanas y robustez
 | # | Tarea | Ref | Esfuerzo |
 |---|---|---|---|
-| 3.1 | Depurar `style.css`: una definición por componente, eliminar flip/markers/moomin/breath-circle/carousel duplicado, integrar los parches de contraste en origen y reducir `!important` | B1 | L |
-| 3.2 | Terminar migración de estilos inline a clases (filtros del mazo, botones SOS) y endurecer CSP | C3/D6 | M |
+| 3.1 | Panel de logros visible o poda de `getAchievementList`; permiso de notificaciones + snooze/dedupe o poda de config muerta | B12 | M |
+| 3.2 | Precache SW por asset con `allSettled` y warn | B13 | S |
+| 3.3 | Menores: thead del fallback, guarda de AudioContext, límite de hojas manuales, timers de exposición al cambiar de pestaña, `rel="noopener"` | B14 | S |
 
-### Fase 4 — Estética y ergonomía móvil
+### Fase 4 — Infraestructura y limpieza
 | # | Tarea | Ref | Esfuerzo |
 |---|---|---|---|
-| 4.1 | Cabecera móvil: menú "⋯" o tab bar inferior | C7 ant. | M-L |
-| 4.2 | Avatar minimizable y adaptativo | C8 ant. | S |
-| 4.3 | Iconos SVG coherentes + partículas en paleta | C5/C6 ant. | M |
+| 4.1 | CI GitHub Actions: lint + Playwright + check-sw-assets | B14 | M |
+| 4.2 | Comprimir iconos PWA (<80 KB totales) | B14 | S |
+| 4.3 | Poda final de `style.css` (muertos, comentario moomin, `!important` a definiciones base) y restos `sosTapArea` | B14, A-B10 | M |
 
-### Fase 5 — Nuevas capacidades
-| # | Tarea | Ref | Esfuerzo |
-|---|---|---|---|
-| 5.1 | Historial de la Diana con gráfica de evolución | C-1 | L |
-| 5.2 | Recordatorios .ics por compromiso | C-2 | M |
+**Orden recomendado**: Fase 0 completa primero (son 3 parches pequeños + tests que blindan la regresión). La 1.1 y la 1.2 son las que más cambian la percepción clínica en móvil. La 4.1 puede adelantarse en paralelo: habría detectado B3 automáticamente si existiera una prueba de "jerarquía vacía".
 
-### Fase 6 — Infraestructura
-| # | Tarea | Ref | Esfuerzo |
-|---|---|---|---|
-| 6.1 | README + LICENSE | C-8 | S |
-| 6.2 | ESLint + smoke test Playwright (incluye prueba offline que cubre B0) + GitHub Actions | C-8 | M |
-| 6.3 | Optimizar iconos PWA | C-7 | S |
-| 6.4 | Script/checklist que valide `ASSETS` del SW contra `src/*.js` | B0 | S |
+---
 
-**Orden recomendado**: Fase 0 debe desplegarse de inmediato (es una regresión que anula el modo offline). Después 1 → 2 → 3 → 4 → 5 → 6; la 6.2 puede adelantarse porque el smoke test protege todo lo demás.
+## F. Verificación de esta revisión (2026-11-26)
+
+Re-verificación independiente sobre el commit `7689e86` (el código no cambia desde 2026-11-07). Puertas de calidad: `npm run lint` limpio, `npm test` 9/9 (19.4 s), `node scripts/check-sw-assets.js` OK. Capturas nuevas en `.qwen/tmp/shots` (11: desktop, móvil 375px, dark y con datos).
+
+| Hallazgo | Evidencia de verificación |
+|---|---|
+| B1 Escape roba foco | Código: `main.js:110-115` — `keydown` Escape → `hideMenu()` + `toggleBtn.focus()` sin comprobar `menu.classList.contains("active")` |
+| B2 Listeners táctiles acumulados | Código: `ui_values.js:380` llama `addTouchReorder(el.list)` al final de cada `renderActiveList()`; `el.list.innerHTML = ""` solo limpia hijos, el `<ul>` persiste |
+| B3 Banner vacío visible | Código: `exposure.js:280` `banner.hidden = true` vs `style.css:1517` `display:flex` sin regla `[hidden]`. Captura `08-mobile-miedos.png`: caja "PASO SUGERIDO / Practicar este" sin texto |
+| B4 Brújula solapa | Capturas `04`-`09`: la burbuja (`style.css:3090-3120`, `top:104px` en ≤640px) cubre la barra de pestañas y el avatar flota sobre selects e inputs |
+| B5 Arranque saturado | Código: `main.js:179` (500 ms), `offlineIndicator.js:73` (500 ms), `onboarding.js:179` (800 ms), `avatar.js:137` (1 000 ms). Captura `01-first-launch-desktop.png` |
+| B6 Tarjetas no clicables | Código: `ui_values.js:122-125` solo `.select-btn` recibe click; la carta es `role="article"`. El estado vacío (`ui_values.js:322`) promete "pulsando en sus tarjetas" |
+| B7 Paleta inconsistente | Código: `style.css:1217-1227` gradiente a `#a78bfa` + `pulse 2s infinite`; `accent-color` solo en 991 y 1495. Capturas `05` (checkbox de la Diana azul del navegador) y `06` (botón violeta) |
+| B8 Sendero móvil | Código: `.form-row.two` (`style.css:1428-1437`) sin media query de apilado; gate absoluto en `ui_path.js:126`. Captura `06`: placeholders truncados lado a lado |
+| B9 Emojis residuales | 27 coincidencias en `ui_path.js`, `onboarding.js`, `offlineIndicator.js`, `notifications.js`, `main.js`, `leaves.js` y `glossary.js`; visibles en capturas `01`, `05`, `06` y `08` |
+| B10 Diálogos sin semántica | Código: `glossary.js:59-103` y `onboarding.js:55-145` sin `role="dialog"`/`aria-modal`, con `keydown` y `focus()` sobre un `<div>` no enfocable |
+| B11 Cadena de exposición | Código: `exposure.js:416` `interferenceBefore: currentItem.interference`; `editCustomValue` (`ui_values.js:245-262`) sincroniza `LS.actions` pero no `LS.exposureItems` |
+| B12 Funciones huérfanas | `requestNotificationPermission` (`notifications.js:19`), `updateReminderConfig` (`:165`) y `getAchievementList` (`achievements.js:180`) sin llamadores en todo `src/` |
+| B13 Precache frágil | `sw.js` install: `cache.addAll(ASSETS).catch(() => {})` |
+| B14 Deuda | Sin `.github/` (CI); iconos 616 536 B; 25 `!important`; comentario Moomin en `style.css:1058`; selectores hover muertos en 2184-2190; `updateChart` (`bullseye.js:351-377`) reescribe `table.innerHTML` sin `<thead>`; `index.html:760` sin `rel="noopener"`; `sosTapArea` en `dom.js:48` y `sos.js:167` |
+
+**Correcciones al texto de la revisión detectadas al verificar**: el toast de logro de `achievements.js` ya no lleva emoji (B9 citaba uno inexistente); a cambio `onboarding.js:168` emite `🚀` al cerrar. La falta de guarda de `AudioContext` también afecta a `sos.js:69`, no solo a `audio.js`.
+
+**Conclusión**: ningún hallazgo fue desmentido por el código ni por las capturas. Los 16 issues abiertos de `bd` y el plan por fases siguen vigentes tal cual; la Fase 0 continúa siendo el punto de entrada.
