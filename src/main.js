@@ -109,6 +109,7 @@ function initHeaderMenu() {
 
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+            if (!menu.classList.contains("active")) return;
             hideMenu();
             toggleBtn.focus();
         }

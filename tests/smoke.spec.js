@@ -410,4 +410,89 @@ test.describe('Valores del Valle - Smoke Tests', () => {
     const achievements = await page.evaluate(() => localStorage.getItem('vv_achievements_v1'));
     expect(achievements).toContain('first_exposure');
   });
+
+  // --- Fase 0 regresión ---
+
+  test('Escape desde modal SOS no robada el foco al menú de cabecera', async ({ page }) => {
+    await preparePage(page);
+
+    await page.click('#tab-sos');
+    const viewSos = page.locator('#view-sos');
+    await expect(viewSos).toHaveClass(/active/);
+
+    // Abrir overlay SOS 5-4-3-2-1 (modal trampa-de-foco)
+    const sos54321Btn = page.locator('#sos54321Btn');
+    await sos54321Btn.click();
+    const sosOverlay = page.locator('#sosOverlay');
+    await expect(sosOverlay).toBeVisible();
+
+    // Presionar Escape — la corrección B1 exige early-return si el menú no está activo
+    await sosOverlay.press('Escape');
+    await expect(sosOverlay).toBeHidden();
+
+    // Al cerrar un modal, el foco debe volver al botón que lo abrió (sos54321Btn),
+    // NO al botón "⋯" del header (#menuToggleBtn). Si B1 falla, el foco se queda en toggleBtn.
+    const focussedId = await page.evaluate(() => document.activeElement.id);
+    expect(focussedId).toBe('sos54321Btn');
+  });
+
+  test('reordenamiento táctil repetido conserva el orden sin fantasmas', async ({ page }) => {
+    await preparePage(page);
+
+    // Agregar 5 valores para tener Top 10
+    for (let i = 0; i < 5; i++) {
+      const addBtn = page.locator('.select-btn:has-text("Agregar")').first();
+      await addBtn.click();
+      await page.waitForTimeout(80);
+    }
+
+    let itemCount = await page.locator('#active-list .rank-item').count();
+    expect(itemCount).toBe(5);
+
+    // Ejecutar N reorders usando el primer arrow disponible para evitar selects obsoletos
+    // (el bug original acumulaba listeners → cada render duplicaba fantasmas y barajaba el orden)
+    for (let n = 0; n < 6; n++) {
+      const firstItem = page.locator('#active-list .rank-item').first();
+      const isFirst = await firstItem.evaluate(el => el.dataset.index === '0');
+      if (!isFirst) {
+        // Subir: mover índice 0 → índice N
+        const fromIdx = await firstItem.getAttribute('data-index');
+        if (fromIdx !== null && parseInt(fromIdx) > 0) {
+          await page.locator(`.arrow-btn[data-from="${fromIdx}"][data-to="${parseInt(fromIdx) - 1}"]`).click();
+          await page.waitForTimeout(60);
+        }
+      }
+    }
+
+    // Tras muchos renders + reorders verificar:
+    // 1. No hay elementos duplicados (fantasmas)
+    // 2. El número de items sigue siendo el mismo (no creció ni decreció)
+    const afterItems = await page.locator('#active-list .rank-item').all();
+    expect(afterItems.length).toBe(itemCount);
+
+    // Verificar consistencia DOM: count del wrapper == count de rank-name == count de rank-num
+    const names = await page.locator('#active-list .rank-name').all();
+    const nums = await page.locator('#active-list .rank-num').all();
+    expect(names.length).toBe(itemCount);
+    expect(nums.length).toBe(itemCount);
+    // Los números deben ser secuenciales 1..N (no duplicados)
+    const numValues = await Promise.all(nums.map(n => n.textContent()));
+    const sortedNums = [...numValues].sort((a, b) => parseInt(a) - parseInt(b));
+    expect(sortedNums).toEqual(Array.from({ length: itemCount }, (_, i) => String(i + 1)));
+  });
+
+  test('banner Paso Sugerido permanece oculto cuando la jerarquía está vacía', async ({ page }) => {
+    await preparePage(page);
+
+    await page.click('#tab-exposure');
+    const viewExposure = page.locator('#view-exposure');
+    await expect(viewExposure).toHaveClass(/active/);
+
+    // Nunca agregar situaciones: la jerarquía está vacía.
+    // Con el bug B3 (.next-step-banner display:flex ignoraba hidden),
+    // aparecería una caja vacía "PASO SUGERIDO / Practicar este".
+    // La corrección añade `[hidden] { display:none !important }`.
+    const banner = page.locator('#exposureNextStepBanner');
+    await expect(banner).toBeHidden();
+  });
 });

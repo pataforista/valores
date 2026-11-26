@@ -1514,6 +1514,10 @@ body.dark-theme #galaxy-canvas {
   margin: -4px 0 10px;
 }
 
+.next-step-banner[hidden] {
+  display: none !important;
+}
+
 .next-step-banner {
   display: flex;
   align-items: center;

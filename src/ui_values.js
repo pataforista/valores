@@ -376,16 +376,23 @@ export function renderActiveList() {
 
   lastRenderedIds = currentIds;
 
-  // Touch drag-to-reorder (mobile)
-  addTouchReorder(el.list);
-}
+  // Touch drag-to-reorder (mobile) — se registra una sola vez por <ul>
+  if (!el.list._touchControllers) {
+    el.list._touchControllers = { start: new AbortController(), move: new AbortController(), end: new AbortController(), cancel: new AbortController() };
+  } else {
+    el.list._touchControllers.start.abort();
+    el.list._touchControllers.move.abort();
+    el.list._touchControllers.end.abort();
+    el.list._touchControllers.cancel.abort();
+  }
 
-function addTouchReorder(list) {
+  const list = el.list;
+  const c = el.list._touchControllers;
   let dragEl = null;
   let fromIdx = -1;
   let ghost = null;
 
-  list.addEventListener("touchstart", (e) => {
+  c.start.addEventListener("touchstart", (e) => {
     const grab = e.target.closest(".grab");
     if (!grab) return;
     const target = e.target.closest(".rank-item");
@@ -399,7 +406,7 @@ function addTouchReorder(list) {
     document.body.appendChild(ghost);
   }, { passive: true });
 
-  list.addEventListener("touchmove", (e) => {
+  c.move.addEventListener("touchmove", (e) => {
     if (!dragEl) return;
     e.preventDefault();
     const touch = e.touches[0];
@@ -413,7 +420,7 @@ function addTouchReorder(list) {
     if (overItem && overItem !== dragEl) overItem.classList.add("drop-target");
   }, { passive: false });
 
-  list.addEventListener("touchend", (e) => {
+  c.end.addEventListener("touchend", (e) => {
     if (!dragEl) return;
     if (ghost) { ghost.remove(); ghost = null; }
     dragEl.classList.remove("dragging");
@@ -430,7 +437,7 @@ function addTouchReorder(list) {
     fromIdx = -1;
   });
 
-  list.addEventListener("touchcancel", () => {
+  c.cancel.addEventListener("touchcancel", () => {
     if (ghost) { ghost.remove(); ghost = null; }
     if (dragEl) { dragEl.classList.remove("dragging"); dragEl = null; }
     fromIdx = -1;
