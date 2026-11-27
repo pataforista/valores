@@ -57,6 +57,24 @@ export function initPathModule() {
         renderExternalBarriers();
     });
 
+    function updateSmartSummary() {
+        const smartSpecific = document.getElementById("smartSpecific")?.checked;
+        const smartMeaningful = document.getElementById("smartMeaningful")?.checked;
+        const smartAdaptive = document.getElementById("smartAdaptive")?.checked;
+        const smartTimebound = document.getElementById("smartTimebound")?.checked;
+        const hasResource = ["resTime", "resMoney", "resSkills"].some(id => document.getElementById(id)?.checked);
+        const count = [smartSpecific, smartMeaningful, smartAdaptive, smartTimebound, hasResource].filter(Boolean).length;
+        const summary = document.getElementById("smartStatusSummary");
+        if (summary) {
+            summary.textContent = count === 5 ? "5/5 criterios (completo)" : `${count}/5 criterios considerados`;
+        }
+    }
+
+    ["smartSpecific", "smartMeaningful", "smartAdaptive", "smartTimebound", "resTime", "resMoney", "resSkills"].forEach(id => {
+        document.getElementById(id)?.addEventListener("change", updateSmartSummary);
+    });
+    updateSmartSummary();
+
     document.getElementById("declareCommitment")?.addEventListener("click", declareCommitment);
     document.getElementById("shareCommitment")?.addEventListener("click", shareCommitment);
     
@@ -71,6 +89,9 @@ export function initPathModule() {
         externalBarriers = [];
         renderInternalBarriers();
         renderExternalBarriers();
+        const smartError = document.getElementById("smartError");
+        if (smartError) smartError.hidden = true;
+        updateSmartSummary();
         toast("Compromiso descartado");
     });
 
@@ -111,9 +132,9 @@ export function initPathModule() {
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         if (inputDate < startOfToday) {
-            toast("⚠️ Nota: Fecha en el pasado (retrospectiva)");
+            toast("Nota: Fecha en el pasado (retrospectiva)");
         } else if (inputDate < now) {
-            toast("⚠️ Nota: La hora ya ha pasado para hoy");
+            toast("Nota: La hora ya ha pasado para hoy");
         }
 
         const smartSpecific = document.getElementById("smartSpecific")?.checked;
@@ -123,14 +144,21 @@ export function initPathModule() {
         const hasResource = ["resTime", "resMoney", "resSkills"].some(id => document.getElementById(id)?.checked);
         const smartError = document.getElementById("smartError");
 
-        if (!smartSpecific || !smartMeaningful || !smartAdaptive || !smartTimebound || !hasResource) {
+        const missing = [];
+        if (!smartSpecific) missing.push("Específico (S)");
+        if (!smartMeaningful) missing.push("Significativo (M)");
+        if (!smartAdaptive) missing.push("Adaptativo (A)");
+        if (!smartTimebound) missing.push("Acotado en el tiempo (T)");
+        if (!hasResource) missing.push("Recursos identificados (R)");
+
+        if (missing.length > 0) {
             if (smartError) {
                 smartError.hidden = false;
-                smartError.textContent = "Completa todos los parámetros SMART (S, M, A, T y al menos un recurso R).";
+                smartError.textContent = `Guía reflexiva: aún no marcas ${missing.join(", ")}. Puedes completarlos para mayor claridad o continuar con tu compromiso.`;
             }
-            return;
+        } else {
+            if (smartError) smartError.hidden = true;
         }
-        if (smartError) smartError.hidden = true;
 
         pendingAction = action;
         localStorage.setItem("vv_pending_action_v1", JSON.stringify(pendingAction));

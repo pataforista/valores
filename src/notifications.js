@@ -1,6 +1,6 @@
 "use strict";
 
-import { LS, toast } from "./utils.js";
+import { LS, toast, safeJSONParse } from "./utils.js";
 import { getCommittedActions } from "./ui_path.js";
 
 // Configuración por defecto
@@ -48,7 +48,7 @@ function sendNativeNotification(title, body) {
  * Muestra un toast y opcionalmente una notificación nativa.
  */
 function notifyUser(title, body) {
-    toast(`🔔 ${title}: ${body}`);
+    toast(`${title}: ${body}`);
     sendNativeNotification(title, body);
 }
 
@@ -59,6 +59,7 @@ function checkActions() {
     const actions = getCommittedActions();
     const now = new Date();
     const threshold = 24 * 60 * 60 * 1000; // 24h
+    const notified = safeJSONParse(localStorage.getItem("vv_notified_actions_v1"), {});
 
     actions.forEach(a => {
         if (a.done) return;
@@ -66,11 +67,17 @@ function checkActions() {
         const actionDate = new Date(a.date);
         const diff = actionDate - now;
         if (diff > 0 && diff < threshold) {
+            // Dedupe: no notificar la misma acción más de una vez cada 12 horas
+            const lastNotified = notified[a.id];
+            if (lastNotified && (Date.now() - lastNotified < 12 * 60 * 60 * 1000)) return;
+
             const hours = Math.ceil(diff / (60 * 60 * 1000));
             notifyUser(
-                "⏳ Acción próxima",
+                "Acción próxima",
                 `Tienes una acción programada para dentro de ${hours} horas.`
             );
+            notified[a.id] = Date.now();
+            localStorage.setItem("vv_notified_actions_v1", JSON.stringify(notified));
         }
     });
 }
@@ -82,17 +89,22 @@ function checkActions() {
 function checkBullseyeUpdate() {
     const lastUpdate = localStorage.getItem(LS.lastBullseyeUpdate);
     const now = Date.now();
+    const lastNotified = parseInt(localStorage.getItem("vv_last_notified_bullseye_v1") || "0", 10);
+    // Dedupe: no notificar más de una vez cada 24 horas
+    if (now - lastNotified < 24 * 60 * 60 * 1000) return;
+
     if (lastUpdate) {
         const diff = now - parseInt(lastUpdate, 10);
         const week = 7 * 24 * 60 * 60 * 1000;
         if (diff > week) {
             notifyUser(
-                "🎯 Actualiza tu Diana",
+                "Actualiza tu Diana",
                 "Ha pasado más de una semana desde tu última evaluación. ¿Cómo te sientes hoy?"
             );
+            localStorage.setItem("vv_last_notified_bullseye_v1", String(now));
         }
     } else {
-        // Primera vez: sugerir actualización después de 1 día
+        // Primera vez: registrar fecha base
         localStorage.setItem(LS.lastBullseyeUpdate, String(now));
     }
 }
@@ -101,7 +113,7 @@ function checkBullseyeUpdate() {
  * Ejecuta un recordatorio de respiración (opcional).
  */
 function remindBreathing() {
-    notifyUser("🌬️ Pausa de respiración", "Tómate 1 minuto para respirar conscientemente.");
+    notifyUser("Pausa de respiración", "Tómate 1 minuto para respirar conscientemente.");
 }
 
 /**
@@ -171,9 +183,36 @@ export function updateReminderConfig(config) {
  * Inicializa el módulo de notificaciones (solicita permiso y arranca).
  */
 export function initNotifications() {
-    if ("Notification" in window && Notification.permission === "granted") {
-        console.log("Notificaciones previamente permitidas.");
-    }
+    const btn = document.getElementById("notificationsBtn");
+    const btnText = document.getElementById("notificationsBtnText");
+
+    const updateBtnStatus = () => {
+        if (!btnText) return;
+        if ("Notification" in window) {
+            if (Notification.permission === "granted") {
+                btnText.textContent = "Notificaciones (Activas)";
+            } else if (Notification.permission === "denied") {
+                btnText.textContent = "Notificaciones (Bloqueadas)";
+            } else {
+                btnText.textContent = "Activar Notificaciones";
+            }
+        } else {
+            btnText.textContent = "Notificaciones no soportadas";
+        }
+    };
+
+    updateBtnStatus();
+
+    btn?.addEventListener("click", async () => {
+        const granted = await requestNotificationPermission();
+        updateBtnStatus();
+        if (granted) {
+            toast("Notificaciones nativas activadas");
+        } else {
+            toast("Notificaciones no activadas en este dispositivo");
+        }
+    });
+
     startReminders();
 }
 

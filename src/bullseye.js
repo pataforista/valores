@@ -353,8 +353,9 @@ function updateChart() {
         const container = document.querySelector(".bullseye-visual");
         if (container) {
             const table = container.querySelector("table");
-            if (table) {
-                table.innerHTML = `
+            const tbody = table?.querySelector("tbody");
+            if (tbody) {
+                tbody.innerHTML = `
                     <tr style="border-bottom:1px solid var(--ring);">
                         <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.work}</td>
                         <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.work}%</td>
@@ -367,7 +368,7 @@ function updateChart() {
                         <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.growth}</td>
                         <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.growth}%</td>
                     </tr>
-                    <tr style="border-bottom:1px solid var(--ring);">
+                    <tr>
                         <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.leisure}</td>
                         <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.leisure}%</td>
                     </tr>

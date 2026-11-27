@@ -5,7 +5,7 @@ import { valuesData, getActiveValues, setActiveValues, MAX_VALUES, computeNextCu
 import { SoundFX } from "./audio.js";
 import { escapeHTML, toast, LS, safeJSONParse, showPromptModal, showConfirmModal } from "./utils.js";
 import { renderActionValueOptions, renderActionsList } from "./ui_path.js";
-import { renderExposureValueOptions } from "./exposure.js";
+import { renderExposureValueOptions, syncCustomValueRename } from "./exposure.js";
 import { getDomainForValue } from "./illustrations.js";
 import { renderIcon } from "./icons.js";
 
@@ -14,6 +14,7 @@ export function initValuesModule() {
   initDeckFilters();
   renderCards();
   renderActiveList();
+  initTouchReorder();
 }
 
 function initDeckFilters() {
@@ -99,6 +100,8 @@ export function renderCards() {
     card.className = "card-container";
     card.setAttribute("role", "article");
     card.setAttribute("aria-label", `Valor ${v.name}`);
+    card.setAttribute("tabindex", "0");
+    card.style.cursor = "pointer";
     card.innerHTML = `
       <div class="card ${isSelected ? "selected" : ""}">
         <div class="card-content">
@@ -117,9 +120,24 @@ export function renderCards() {
       </div>
     `;
 
-    card.querySelector(".select-btn").addEventListener("click", (e) => {
+    // Click en el botón de selección
+    card.querySelector(".select-btn")?.addEventListener("click", (e) => {
       e.stopPropagation();
       toggleValue(v.id);
+    });
+
+    // Click en la tarjeta completa alterna selección
+    card.addEventListener("click", (e) => {
+      if (e.target.closest(".card-actions")) return;
+      toggleValue(v.id);
+    });
+
+    // Accesibilidad teclado: Enter / Espacio activan la tarjeta
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleValue(v.id);
+      }
     });
 
     if (isCustom) {
@@ -259,6 +277,13 @@ async function editCustomValue(id) {
         console.error("No se pudo refrescar el listado de compromisos:", err);
       }
     }
+
+    // Sincronizar con la jerarquía de exposición y sus registros (B11, C3)
+    try {
+      syncCustomValueRename(oldName, trimmedName);
+    } catch (err) {
+      console.error("No se pudo sincronizar el renombre en exposición:", err);
+    }
   }
 
   renderCards();
@@ -375,24 +400,18 @@ export function renderActiveList() {
   });
 
   lastRenderedIds = currentIds;
+}
 
-  // Touch drag-to-reorder (mobile) — se registra una sola vez por <ul>
-  if (!el.list._touchControllers) {
-    el.list._touchControllers = { start: new AbortController(), move: new AbortController(), end: new AbortController(), cancel: new AbortController() };
-  } else {
-    el.list._touchControllers.start.abort();
-    el.list._touchControllers.move.abort();
-    el.list._touchControllers.end.abort();
-    el.list._touchControllers.cancel.abort();
-  }
-
+function initTouchReorder() {
   const list = el.list;
-  const c = el.list._touchControllers;
+  if (!list || list._touchReorderInitialized) return;
+  list._touchReorderInitialized = true;
+
   let dragEl = null;
   let fromIdx = -1;
   let ghost = null;
 
-  c.start.addEventListener("touchstart", (e) => {
+  list.addEventListener("touchstart", (e) => {
     const grab = e.target.closest(".grab");
     if (!grab) return;
     const target = e.target.closest(".rank-item");
@@ -406,7 +425,7 @@ export function renderActiveList() {
     document.body.appendChild(ghost);
   }, { passive: true });
 
-  c.move.addEventListener("touchmove", (e) => {
+  list.addEventListener("touchmove", (e) => {
     if (!dragEl) return;
     e.preventDefault();
     const touch = e.touches[0];
@@ -420,7 +439,7 @@ export function renderActiveList() {
     if (overItem && overItem !== dragEl) overItem.classList.add("drop-target");
   }, { passive: false });
 
-  c.end.addEventListener("touchend", (e) => {
+  list.addEventListener("touchend", (e) => {
     if (!dragEl) return;
     if (ghost) { ghost.remove(); ghost = null; }
     dragEl.classList.remove("dragging");
@@ -429,7 +448,7 @@ export function renderActiveList() {
     const overItem = overEl?.closest(".rank-item");
     if (overItem && overItem !== dragEl) {
       const toIdx = parseInt(overItem.dataset.index);
-      if (toIdx !== fromIdx) reorderValues(fromIdx, toIdx);
+      if (!isNaN(fromIdx) && !isNaN(toIdx) && toIdx !== fromIdx) reorderValues(fromIdx, toIdx);
     } else {
       list.querySelectorAll(".rank-item").forEach(i => i.classList.remove("drop-target"));
     }
@@ -437,7 +456,7 @@ export function renderActiveList() {
     fromIdx = -1;
   });
 
-  c.cancel.addEventListener("touchcancel", () => {
+  list.addEventListener("touchcancel", () => {
     if (ghost) { ghost.remove(); ghost = null; }
     if (dragEl) { dragEl.classList.remove("dragging"); dragEl = null; }
     fromIdx = -1;

@@ -10,7 +10,7 @@ const ACHIEVEMENTS = [
     { id: "ten_actions", label: "Compromiso firme", desc: "Has completado 10 acciones comprometidas." },
     { id: "bullseye_first", label: "Primera diana", desc: "Guardaste tu primera evaluación de la diana." },
     { id: "bullseye_week", label: "Constancia", desc: "Has actualizado la diana durante 2 semanas seguidas." },
-    { id: "bullseye_100", label: "Alineación plena", desc: "Alcanzaste el 100% de alineación en un área vital." },
+    { id: "bullseye_100", label: "Mantener dirección", desc: "Llevaste un área vital al 100 % y la mantuviste activa." },
     { id: "first_exposure", label: "Exposición inicial", desc: "Completaste tu primera práctica de exposición." },
     { id: "five_exposures", label: "Práctica consolidada", desc: "Completaste 5 prácticas de exposición." },
 ];

@@ -1,47 +1,48 @@
 "use strict";
 
-import { LS, toast } from "./utils.js";
+import { LS, toast, attachModalKeyboard } from "./utils.js";
+import { CompassAvatar } from "./avatar.js";
 
 const ONBOARDING_STEPS = [
     {
-        title: "🌲 Bienvenido a Valores del Valle",
+        title: "Bienvenido a Valores del Valle",
         text: "Esta brújula te ayudará a vivir una vida más alineada con lo que realmente te importa.\n\nBasada en ACT y DBT, te guiará paso a paso.",
-        icon: "🧭",
+        icon: "compass",
     },
     {
-        title: "🔒 Tus datos se quedan aquí contigo",
+        title: "Tus datos se quedan aquí contigo",
         text: "Esta herramienta guarda todo en tu dispositivo: tu navegador o tu teléfono. No hay servidor, no hay cuenta de usuario y nada se sube a internet.\n\nEsto tiene dos caras:\n• Lo bueno: nadie más puede acceder a tu información por la red. Tú tienes el control total.\n• Lo importante: si borras los datos del navegador o desinstalas la app, tu información se perderá. Si compartes este dispositivo con otras personas, considera usar el modo privado de tu navegador.\n\nPuedes descargar un respaldo en cualquier momento desde el menú (⋯) para guardar tu progreso en un archivo seguro.",
-        icon: "🔒",
+        icon: "lock",
     },
     {
-        title: "1️⃣ Elige tus Valores",
-        text: 'Los valores son direcciones, no metas. ¿Qué cualidades quieres cultivar?\n\nEjemplo: "Ser una persona compasiva" o "Vivir con autenticidad".\n\n👉 En la pestaña "Valores", explora el mazo y selecciona tus 10 valores principales.',
-        icon: "🌱",
+        title: "Elige tus Valores",
+        text: 'Los valores son direcciones, no metas. ¿Qué cualidades quieres cultivar?\n\nEjemplo: "Ser una persona compasiva" o "Vivir con autenticidad".\n\nEn la pestaña "Valores", explora el mazo y selecciona tus 10 valores principales.',
+        icon: "seedling",
     },
     {
-        title: "2️⃣ Ordena tu Top 10",
+        title: "Ordena tu Top 10",
         text: "Arrastra los valores para ordenarlos según su importancia para ti.\n\nEl primero será tu faro principal.",
-        icon: "🏅",
+        icon: "medal",
     },
     {
-        title: "3️⃣ Mide tu Diana",
+        title: "Mide tu Diana",
         text: 'En "Diana", evalúa cómo estás viviendo esos valores en 4 áreas de tu vida.\n\n100 = muy cerca, 0 = muy lejos.\n\nEjemplo: si valoras la salud pero no haces ejercicio, pon 40 en "Crecimiento/Salud".',
-        icon: "🎯",
+        icon: "target",
     },
     {
-        title: "4️⃣ Crea tu Sendero",
+        title: "Crea tu Sendero",
         text: 'En "Sendero", convierte tus valores en acciones concretas.\n\nEjemplo: "Llamar a mi hermana cada viernes" (valor: Conexión).\n\nIdentifica barreras y haz un plan para superarlas.',
-        icon: "👣",
+        icon: "footprints",
     },
     {
-        title: "5️⃣ SOS para momentos difíciles",
+        title: "SOS para momentos difíciles",
         text: "Cuando la emoción te desborde, usa las herramientas SOS:\n- Respiración cuadrada\n- Técnica 5-4-3-2-1\n- Anclaje de talones\n\nTe ayudarán a volver al presente.",
-        icon: "🌊",
+        icon: "waves",
     },
     {
-        title: "✨ ¡Ya estás listo!",
+        title: "¡Ya estás listo!",
         text: "Ahora puedes empezar tu viaje.\n\nRecuerda: los valores son un horizonte, no un destino.\n\n¡Cada pequeño paso cuenta!",
-        icon: "🌟",
+        icon: "star",
     },
 ];
 
@@ -49,6 +50,7 @@ let currentStep = 0;
 let modal = null;
 let track = null;
 let dots = null;
+let onboardingOpener = null;
 
 /**
  * Muestra el onboarding modal.
@@ -56,9 +58,14 @@ let dots = null;
 export function showOnboarding() {
     if (modal) modal.remove();
 
+    onboardingOpener = document.activeElement;
     modal = document.createElement("div");
     modal.id = "onboardingModal";
     modal.className = "carousel-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Introducción a Valores del Valle");
+    modal.tabIndex = -1;
     modal.style.cssText = `
         display: flex;
         opacity: 1;
@@ -128,9 +135,8 @@ export function showOnboarding() {
         }
     });
 
-    // Teclado
+    // Teclado: flechas de navegación
     modal.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") finishOnboarding();
         if (e.key === "ArrowRight" || e.key === "ArrowDown") {
             e.preventDefault();
             if (currentStep < ONBOARDING_STEPS.length - 1) currentStep++;
@@ -143,8 +149,10 @@ export function showOnboarding() {
         }
     });
 
-    // Enfocar el modal
-    modal.focus();
+    attachModalKeyboard(modal, finishOnboarding);
+
+    // Enfocar el control inicial
+    nextBtn.focus();
 }
 
 function updateSlide() {
@@ -167,7 +175,11 @@ function finishOnboarding() {
         track = null;
         dots = null;
     }
-    toast("🚀 ¡Comienza tu viaje!");
+    toast("¡Comienza tu viaje!");
+    onboardingOpener?.focus?.();
+    setTimeout(() => {
+        CompassAvatar.speak("Hola. Soy tu brújula: te acompaño en el camino.", "happy");
+    }, 600);
 }
 
 /**

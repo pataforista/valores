@@ -164,8 +164,6 @@ export function initSosModule() {
         if (el.sosOverlay.hidden) sosOpener = document.activeElement;
         el.sosOverlay.hidden = false;
         
-        if (el.sosTapArea) el.sosTapArea.style.display = "none";
-        
         el.sosIllustration.style.display = "none";
         el.sosCountdown.style.display = "none";
         el.sosNextBtn.style.display = "block";

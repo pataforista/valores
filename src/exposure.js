@@ -221,6 +221,32 @@ export function renderExposureValueOptions() {
     if (lastValue && values.some(v => v.name === lastValue)) select.value = lastValue;
 }
 
+export function syncCustomValueRename(oldName, newName) {
+    let itemsChanged = false;
+    hierarchyItems.forEach(item => {
+        if (item.value === oldName) {
+            item.value = newName;
+            itemsChanged = true;
+        }
+    });
+    if (itemsChanged) {
+        localStorage.setItem(LS.exposureItems, JSON.stringify(hierarchyItems));
+        renderHierarchyList();
+    }
+
+    let logChanged = false;
+    logEntries.forEach(entry => {
+        if (entry.value === oldName) {
+            entry.value = newName;
+            logChanged = true;
+        }
+    });
+    if (logChanged) {
+        localStorage.setItem(LS.exposureLog, JSON.stringify(logEntries));
+        renderLogList();
+    }
+}
+
 function renderHierarchyList() {
     const list = document.getElementById("exposureHierarchyList");
     if (!list) return;
@@ -348,6 +374,31 @@ function startPractice(item) {
     CompassAvatar.speak(`Vas a tu ritmo. No hace falta que el malestar baje a cero para acercarte a tu valor de ${item.value}.`, "neutral");
 }
 
+// Timer para práctica de exposición; se pausa al cambiar de pestaña para no
+// inflar el cronómetro cuando el usuario vuelve más tarde.
+let practicePausedAt = null;
+let currentReminders = [];
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden && elapsedTimerId) {
+        // Pausar cronómetro: registrar cuándo se detuvo
+        practicePausedAt = Date.now();
+        stopPracticeTimers();
+    } else if (!document.hidden && practicePausedAt != null) {
+        // Reanudar: corregir startTime para compensar la pausa
+        const pausedDuration = Date.now() - practicePausedAt;
+        startTime += pausedDuration;
+        practicePausedAt = null;
+        updateElapsedDisplay();
+        elapsedTimerId = setInterval(updateElapsedDisplay, 1000);
+        const reminders = currentReminders;
+        reminderTimerId = setInterval(() => {
+            reminderIdx = (reminderIdx + 1) % reminders.length;
+            document.getElementById("exposureDuringReminder").textContent = reminders[reminderIdx];
+        }, 8000);
+    }
+});
+
 function beginExposure() {
     document.getElementById("exposureStageLabel").textContent = "En curso";
     document.getElementById("exposurePrepStage").hidden = true;
@@ -357,6 +408,7 @@ function beginExposure() {
     reminderIdx = 0;
     const metaphorKey = document.getElementById("exposureMetaphorSelect").value;
     const reminders = METAPHORS[metaphorKey].reminders;
+    currentReminders = reminders;
     document.getElementById("exposureDuringReminder").textContent = reminders[0];
 
     updateElapsedDisplay();
@@ -394,7 +446,8 @@ function finishDuringStage() {
     presence.value = 50;
     presence.dispatchEvent(new Event("input"));
     document.getElementById("exposureActionCompleted").value = "yes";
-    interferenceAfter.value = currentItem.interference;
+    const currentInterf = getCurrentInterference(currentItem);
+    interferenceAfter.value = currentInterf;
     interferenceAfter.dispatchEvent(new Event("input"));
     document.getElementById("exposureReflection").value = "";
 }
@@ -408,13 +461,17 @@ function cancelPractice() {
 function saveExposureLog() {
     if (!currentItem) return;
 
+    const interferenceAfter = Number(document.getElementById("exposureInterferenceAfter").value);
+    // Guarda la interferencia vigente al momento de cerrar, no la inicial del ítem
+    const interferenceBeforeSaved = getCurrentInterference(currentItem);
+
     const entry = {
         id: Date.now(),
         itemId: currentItem.id,
         situation: currentItem.situation,
         value: currentItem.value,
-        interferenceBefore: currentItem.interference,
-        interferenceAfter: Number(document.getElementById("exposureInterferenceAfter").value),
+        interferenceBefore: interferenceBeforeSaved,
+        interferenceAfter: interferenceAfter,
         acceptance: Number(document.getElementById("exposureAcceptance").value),
         presence: Number(document.getElementById("exposurePresence").value),
         actionCompleted: document.getElementById("exposureActionCompleted").value,

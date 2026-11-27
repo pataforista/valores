@@ -1,5 +1,7 @@
 "use strict";
 
+import { attachModalKeyboard } from "./utils.js";
+
 const TERMS = [
     {
         term: "Valores",
@@ -57,8 +59,13 @@ const TERMS = [
  * Muestra el glosario en un modal.
  */
 export function showGlossary() {
+    const glossaryOpener = document.activeElement;
     const modal = document.createElement("div");
     modal.className = "carousel-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Glosario de términos ACT y DBT");
+    modal.tabIndex = -1;
     modal.style.cssText = `
         display: flex;
         opacity: 1;
@@ -68,7 +75,7 @@ export function showGlossary() {
 
     modal.innerHTML = `
         <div class="carousel-wrap" style="text-align: left; max-height: 90vh; overflow-y: auto; padding: 24px;">
-            <h2 style="color: var(--primary); margin-top: 0;">📖 Glosario ACT / DBT</h2>
+            <h2 style="color: var(--primary); margin-top: 0;">Glosario ACT / DBT</h2>
             <p style="font-size:0.9rem; color:var(--muted);">Toca un término para ver su definición y ejemplo.</p>
             <div id="glossary-list" style="display: flex; flex-direction: column; gap: 12px; margin: 16px 0;">
                 ${TERMS.map((t) => `
@@ -89,16 +96,16 @@ export function showGlossary() {
 
     document.body.appendChild(modal);
 
-    document.getElementById("closeGlossary").addEventListener("click", () => {
+    const closeBtn = document.getElementById("closeGlossary");
+    const cleanup = () => {
         modal.remove();
-    });
+        glossaryOpener?.focus?.();
+    };
 
-    // Cerrar con Escape
-    modal.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") modal.remove();
-    });
+    closeBtn.addEventListener("click", cleanup);
+    attachModalKeyboard(modal, cleanup);
 
-    modal.focus();
+    closeBtn.focus();
 }
 
 /**

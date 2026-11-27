@@ -47,8 +47,26 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => { })
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const results = await Promise.allSettled(
+        ASSETS.map(async (url) => {
+          try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+            await cache.put(url, response);
+          } catch (err) {
+            console.warn(`[SW] No se pudo precachear ${url}:`, err);
+            throw err;
+          }
+        })
+      );
+      const failed = results.filter(r => r.status === "rejected");
+      if (failed.length > 0) {
+        console.warn(`[SW] Precache completado con ${failed.length} assets pendientes de ${ASSETS.length}.`);
+      }
+    })
   );
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

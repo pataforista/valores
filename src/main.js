@@ -176,10 +176,6 @@ function initInfoCard() {
         infoOpener?.focus?.();
     };
 
-    if (localStorage.getItem(LS.seenInfoCard) !== "true") {
-        setTimeout(showModal, 500);
-    }
-
     showBtn?.addEventListener("click", showModal);
     hideBtn?.addEventListener("click", hideModal);
     attachModalKeyboard(modal, hideModal);
@@ -218,7 +214,7 @@ function initBackupSystem() {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
-        toast("💾 Respaldo descargado");
+        toast("Respaldo descargado");
         if (isSoundEnabled()) SoundFX.approval();
     });
 
@@ -299,17 +295,17 @@ function initBackupSystem() {
                     if (data.actions) localStorage.setItem(LS.actions, JSON.stringify(data.actions));
                     if (data.theme) localStorage.setItem(LS.theme, data.theme);
 
-                    toast("✅ Respaldo restaurado");
+                    toast("Respaldo restaurado");
                     if (isSoundEnabled()) SoundFX.approval();
                     setTimeout(() => {
                         window.location.reload();
                     }, 1000);
                 } else {
-                    toast("❌ Formato inválido o dañado");
+                    toast("Formato inválido o dañado");
                 }
             } catch (err) {
                 console.error("Error parsing backup:", err);
-                toast("❌ Archivo corrupto");
+                toast("Archivo corrupto");
             }
         };
         reader.readAsText(file);
@@ -344,7 +340,7 @@ function initInstallPrompt() {
     window.addEventListener("appinstalled", () => {
         if (installBtn) installBtn.style.display = "none";
         deferredPrompt = null;
-        toast("App instalada con éxito 🎉");
+        toast("App instalada correctamente");
     });
 }
 
@@ -409,8 +405,8 @@ function registerSW() {
     }
 
     // Offline / Online Status
-    window.addEventListener("online", () => toast("Conexión recuperada 🟢"));
-    window.addEventListener("offline", () => toast("Estás navegando sin conexión 🔴"));
+    window.addEventListener("online", () => toast("Conexión recuperada"));
+    window.addEventListener("offline", () => toast("Navegando sin conexión"));
 
     window.addEventListener("beforeunload", () => {
         clearAllTimers();
@@ -426,7 +422,7 @@ function showUpdateBanner(worker) {
         document.body.appendChild(banner);
     }
     banner.innerHTML = `
-        <div style="font-weight:bold; color:var(--text); font-size:0.9rem;">✨ ¡Nueva versión disponible!</div>
+        <div style="font-weight:bold; color:var(--text); font-size:0.9rem;">Nueva versión disponible</div>
         <div class="hint" style="margin:0; font-size:0.8rem;">Se han aplicado mejoras para tu experiencia.</div>
         <button class="btn primary" id="swUpdateBtn" style="padding:8px 16px; font-size:0.85rem;">Actualizar y recargar</button>
     `;

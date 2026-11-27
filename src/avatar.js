@@ -2,6 +2,7 @@
 
 import { SoundFX, isSoundEnabled } from "./audio.js";
 import { renderIcon } from "./icons.js";
+import { LS } from "./utils.js";
 
 const STATES = ["neutral", "happy", "worried", "tired", "surprised"];
 
@@ -134,9 +135,33 @@ export const CompassAvatar = (function () {
             setPupilOffset(nx * 3.8, ny * 3.2);
         });
 
-        setTimeout(() => {
-            speak("Hola. Soy tu brújula: te acompaño en el camino.", "happy");
-        }, 1000);
+        // Descartar la burbuja al hacer clic o toque sobre ella
+        bubble?.addEventListener("click", () => {
+            clearTimeout(speakTimer);
+            bubble.classList.remove("show");
+        });
+
+        // Ocultar la burbuja si el usuario interactúa con un campo de formulario o hace scroll
+        document.addEventListener("focusin", (e) => {
+            if (e.target.matches("input, textarea, select")) {
+                clearTimeout(speakTimer);
+                bubble?.classList.remove("show");
+            }
+        });
+
+        window.addEventListener("scroll", () => {
+            if (bubble?.classList.contains("show")) {
+                clearTimeout(speakTimer);
+                bubble.classList.remove("show");
+            }
+        }, { passive: true });
+
+        const hasSeenOnboarding = localStorage.getItem(LS.seenOnboarding) === "true";
+        if (hasSeenOnboarding) {
+            setTimeout(() => {
+                speak("Hola. Soy tu brújula: te acompaño en el camino.", "happy");
+            }, 1000);
+        }
     }
 
     function setState(next) {

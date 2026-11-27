@@ -45,7 +45,6 @@ export const el = {
     sosNextBtn: document.getElementById("sosNextBtn"),
     sosCountdown: document.getElementById("sosCountdown"),
     sosCountdownValue: document.getElementById("sosCountdownValue"),
-    sosTapArea: document.getElementById("sosTapArea"),
     breathToggle: document.getElementById("breathToggle"),
     breathTimer: document.getElementById("breathTimer"),
     breathPhase: document.getElementById("breathPhase"),

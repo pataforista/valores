@@ -53,7 +53,7 @@ function showIndicator(text) {
 /**
  * Notifica que los datos se han guardado.
  */
-export function notifySaved(message = "✅ Datos guardados") {
+export function notifySaved(message = "Datos guardados") {
     showIndicator(message);
 }
 
@@ -66,11 +66,20 @@ export function initOfflineIndicator() {
     // Escuchar cambios en localStorage (solo para otras pestañas)
     window.addEventListener("storage", (e) => {
         if (e.key && e.key.startsWith("vv_")) {
-            notifySaved("🔄 Datos sincronizados (otra pestaña)");
+            notifySaved("Datos sincronizados (otra pestaña)");
         }
     });
 
-    setTimeout(() => {
-        notifySaved("💾 Todo listo, trabajando offline");
-    }, 500);
+    // Indicar cambio de conectividad de forma no invasiva
+    window.addEventListener("offline", () => {
+        showIndicator("Sin conexión a internet (modo offline)");
+    });
+
+    window.addEventListener("online", () => {
+        showIndicator("Conexión restablecida");
+    });
+
+    if (!navigator.onLine) {
+        showIndicator("Sin conexión a internet (modo offline)");
+    }
 }

@@ -78,6 +78,13 @@ function handleLaunchLeaf() {
     return;
   }
 
+  // Limitar hojas manuales: si ya hay el máximo visible, no permitir más
+  const container = document.getElementById("leavesContainer");
+  if (container && container.childElementCount >= MAX_LEAVES_ON_STREAM) {
+    toast(`Máximo ${MAX_LEAVES_ON_STREAM} hojas en el arroyo`);
+    return;
+  }
+
   launchLeaf(text);
   if (leafInput) leafInput.value = "";
 }
@@ -200,7 +207,7 @@ export function launchLeaf(text, options = {}) {
   const leafEl = document.createElement("div");
   leafEl.className = isReturn ? "leaf-item leaf-item-return" : "leaf-item";
   leafEl.style.top = `${yPos}%`;
-  leafEl.innerHTML = `<span class="leaf-icon">🍃</span> <span class="leaf-text">${safeText}</span>` +
+  leafEl.innerHTML = `<span class="leaf-icon" aria-hidden="true">◌</span> <span class="leaf-text">${safeText}</span>` +
     (isReturn ? " <span class=\"leaf-return-mark\" aria-label=\"Este pensamiento volvió\" title=\"Este pensamiento volvió\">↺</span>" : "");
   container.appendChild(leafEl);
 

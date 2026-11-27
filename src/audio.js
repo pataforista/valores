@@ -20,6 +20,11 @@ export function initAudio() {
     if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (Ctx) audioCtx = new Ctx();
+    } else if (audioCtx.state === "suspended") {
+        // En navegadores modernos el contexto se suspén al no haber gesto de
+        // usuario; intentamos reanudarlo silenciosamente para que el primer
+        // clic retome sin error.
+        audioCtx.resume().catch(() => {});
     }
 }
 
