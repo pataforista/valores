@@ -172,6 +172,41 @@ test.describe('Valores del Valle - Regresiones', () => {
     await expect(page.locator('#secondaryMenu #resetBtn')).toBeVisible();
   });
 
+  test('el mazo se agrupa por dominio y la búsqueda muestra lista plana', async ({ page }) => {
+    await open(page);
+    const groups = page.locator('#cards-container .deck-group');
+    await expect(groups).toHaveCount(4);
+    await expect(groups.first()).toHaveAttribute('open', '');
+    await expect(groups.nth(1)).not.toHaveAttribute('open', '');
+    await addValues(page, 1);
+    await expect(groups.first().locator('[data-role="meta"]')).toContainText('1 en tu Top 10');
+    await page.fill('#deckSearch', 'Coraje');
+    await expect(groups).toHaveCount(0);
+    await expect(page.locator('#cards-container .card-container:visible')).toHaveCount(1);
+    await page.fill('#deckSearch', '');
+    await expect(groups).toHaveCount(4);
+  });
+
+  test('en móvil la navegación es una barra inferior con objetivos de 48 px o más', async ({ page }) => {
+    // Alto útil real de un iPhone 13 en Safari: aquí el aviso oculto se cruzaba con la barra.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await open(page);
+    for (const id of ['tab-values', 'tab-bullseye', 'tab-path', 'tab-leaves', 'tab-exposure', 'tab-sos']) {
+      const box = await page.locator(`#${id}`).boundingBox();
+      expect(box.y + box.height).toBeGreaterThan(664 - 90);
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      expect(box.width).toBeGreaterThanOrEqual(48);
+    }
+    // Tras un aviso (toast), las pestañas siguen respondiendo: el aviso no captura toques.
+    await addValues(page, 1);
+    await expect(page.locator('#toast')).not.toHaveClass(/show/, { timeout: 5000 });
+    await page.waitForTimeout(500); // fin de la transición: el aviso queda oculto sobre la barra
+    for (const t of ['bullseye', 'path', 'sos']) {
+      await page.click(`#tab-${t}`, { timeout: 3000 });
+      await expect(page.locator(`#view-${t}`)).toHaveClass(/active/);
+    }
+  });
+
   test('eliminar una acción del Sendero pide confirmación', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('vv_actions_v1', JSON.stringify([

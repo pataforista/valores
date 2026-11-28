@@ -450,6 +450,8 @@ body.dark-theme .btn.primary:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  /* Solo informa (role=status): nunca debe capturar toques de lo que está debajo. */
+  pointer-events: none;
 }
 
 #toast.show {
@@ -3484,3 +3486,117 @@ body.dark-theme .select-btn.is-selected:focus-visible { color: var(--danger); }
 /* El header (z-index 50) crea su contexto de apilamiento: solo mientras el menú
    está abierto se eleva sobre la Brújula para que ninguna opción quede tapada. */
 header:has(.secondary-menu.active) { z-index: 2700; }
+
+/* ===== Mazo de valores: bloques por dominio (divulgación progresiva) ===== */
+.deck-group {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border: 1px solid var(--ring);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.deck-group + .deck-group { margin-top: 2px; }
+.deck-group-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+.deck-group-summary::-webkit-details-marker { display: none; }
+.deck-group-summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform var(--transition-fast);
+}
+.deck-group[open] > .deck-group-summary::after { transform: rotate(-135deg) translateY(-2px); }
+.deck-group-summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+.deck-group-title { font-weight: 700; color: var(--text); }
+.deck-group-meta {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.deck-group-grid { padding: 0 var(--space-3) var(--space-3); }
+@media (prefers-reduced-motion: reduce) {
+  .deck-group-summary::after { transition: none; }
+}
+
+/* ===== Navegación: barra inferior en móvil (alcance del pulgar) ===== */
+.tab-icon { display: none; }
+
+@media (max-width: 560px) {
+  .tabs {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    border-width: 1px 0 0;
+    overflow: visible;
+    z-index: 2400; /* bajo la Brújula (2500) y los modales (5000+) */
+  }
+  .tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 4px 0;
+    font-size: 0.7rem;
+    border-radius: 14px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  .tab-btn:not(.active):hover { background: transparent; }
+  .tab-icon {
+    display: block;
+    box-sizing: content-box;
+    padding: 3px 14px;
+    border-radius: var(--radius-full);
+    transition: background-color var(--transition-fast);
+  }
+  /* Indicador activo tipo píldora detrás del icono (patrón de barra de navegación actual). */
+  .tab-btn.active,
+  body.dark-theme .tab-btn.active {
+    background: transparent;
+    box-shadow: none;
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .tab-btn.active .tab-icon { background: var(--primary-muted); background: color-mix(in srgb, var(--primary) 16%, transparent); }
+  body.dark-theme .tab-btn.active { color: var(--primary-light); }
+  /* SOS siempre reconocible, incluso sin estar activo. */
+  #tab-sos { color: #b4472b; }
+  body.dark-theme #tab-sos { color: var(--danger); }
+
+  /* Espacio para la barra: contenido, Brújula, su globo y avisos suben. */
+  main { padding-bottom: calc(6rem + 72px + env(safe-area-inset-bottom)); }
+  .avatar-float,
+  .avatar-float.minimized { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .avatar-bubble { bottom: calc(144px + env(safe-area-inset-bottom)); }
+  #toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}

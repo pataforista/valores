@@ -59,6 +59,7 @@ function initCustomValueForm() {
     toggleValue(newValue.id);
     // El valor nuevo no existía en el mazo renderizado: hay que volver a pintarlo.
     renderCards();
+    revealCard(newValue.id);
     nameInput.value = "";
     defInput.value = "";
     toast("Valor personalizado agregado");
@@ -94,7 +95,92 @@ export function renderCards() {
     return;
   }
 
-  filteredValues.forEach((v, i) => {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animate = (card, i) => gsap.from(card, {
+    opacity: 0,
+    y: reduced ? 0 : 8,
+    duration: reduced ? 0 : 0.2,
+    delay: reduced ? 0 : Math.min(i * 0.015, 0.25)
+  });
+
+  // Sin búsqueda ni filtros: divulgación progresiva por dominio (4 bloques plegables).
+  // Con búsqueda o filtros: lista plana, para ver todos los resultados juntos.
+  const grouped = !query && domain === "all" && !onlySelected;
+  if (!grouped) {
+    filteredValues.forEach((v, i) => {
+      const card = buildCard(v, activeIds);
+      el.cards.appendChild(card);
+      animate(card, i);
+    });
+    return;
+  }
+
+  const openGroups = getOpenGroups();
+  DECK_GROUPS.forEach(({ key, label }) => {
+    const items = filteredValues.filter(v => getDomainForValue(v.name) === key);
+    if (items.length === 0) return;
+    const details = document.createElement("details");
+    details.className = "deck-group";
+    details.dataset.domain = key;
+    details.open = openGroups.includes(key);
+    details.innerHTML = `
+      <summary class="deck-group-summary">
+        <span class="deck-group-title">${label}</span>
+        <span class="deck-group-meta" data-role="meta"></span>
+      </summary>
+      <div class="values-grid deck-group-grid"></div>
+    `;
+    const grid = details.querySelector(".deck-group-grid");
+    items.forEach(v => grid.appendChild(buildCard(v, activeIds)));
+    details.addEventListener("toggle", () => {
+      saveOpenGroup(key, details.open);
+      if (details.open) grid.querySelectorAll(".card-container").forEach((c, i) => animate(c, i));
+    });
+    el.cards.appendChild(details);
+  });
+  updateGroupCounts();
+}
+
+const DECK_GROUPS = [
+  { key: "work", label: "Trabajo / Educación" },
+  { key: "rel", label: "Relaciones" },
+  { key: "growth", label: "Crecimiento / Salud" },
+  { key: "leisure", label: "Ocio / Tiempo libre" }
+];
+const DECK_OPEN_KEY = "vv_deck_open_groups_v1";
+
+function getOpenGroups() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DECK_OPEN_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch { /* preferencia no disponible */ }
+  return ["work"]; // Primer uso: abre el primer bloque para que el mazo no se vea vacío.
+}
+
+function saveOpenGroup(key, isOpen) {
+  const open = new Set(getOpenGroups());
+  if (isOpen) open.add(key); else open.delete(key);
+  try { localStorage.setItem(DECK_OPEN_KEY, JSON.stringify([...open])); } catch { /* sin almacenamiento */ }
+}
+
+function updateGroupCounts() {
+  el.cards?.querySelectorAll(".deck-group").forEach(g => {
+    const total = g.querySelectorAll(".card-container").length;
+    const chosen = g.querySelectorAll(".card.selected").length;
+    const meta = g.querySelector('[data-role="meta"]');
+    if (meta) meta.textContent = chosen ? `${total} valores · ${chosen} en tu Top 10` : `${total} valores`;
+  });
+}
+
+/** Abre el bloque que contiene un valor y lo lleva a la vista (p. ej. tras crear uno propio). */
+function revealCard(id) {
+  const btn = el.cards?.querySelector(`.select-btn[data-id="${id}"]`);
+  const group = btn?.closest(".deck-group");
+  if (group && !group.open) group.open = true;
+  btn?.closest(".card-container")?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function buildCard(v, activeIds) {
     const isSelected = activeIds.includes(v.id);
     const isCustom = v.id > 58;
 
@@ -153,17 +239,7 @@ export function renderCards() {
       });
     }
 
-    el.cards.appendChild(card);
-
-    // Premium entry animation (smooth fade without scale blur)
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    gsap.from(card, { 
-      opacity: 0, 
-      y: reduced ? 0 : 8, 
-      duration: reduced ? 0 : 0.2, 
-      delay: reduced ? 0 : Math.min(i * 0.015, 0.25) 
-    });
-  });
+    return card;
 }
 
 function updateSingleCardState(id, isSelected) {
@@ -183,6 +259,7 @@ function updateSingleCardState(id, isSelected) {
     selectBtn.setAttribute("aria-pressed", "false");
     selectBtn.textContent = "Agregar";
   }
+  updateGroupCounts();
 }
 
 export function toggleValue(id) {
