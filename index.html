@@ -419,7 +419,7 @@
 
         <!-- Entrada del Pensamiento -->
         <div class="leaf-input-row">
-          <input type="text" id="leafInput" class="input-field" placeholder="¿Qué pensamiento pones en la hoja? (Enter para lanzar)" maxlength="120" />
+          <input type="text" id="leafInput" class="input-field" aria-label="Pensamiento para poner en la hoja" placeholder="¿Qué pensamiento pones en la hoja? (Enter para lanzar)" maxlength="120" />
           <button class="btn primary icon-inline-text" id="addLeafBtn" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             <span>Dejar ir</span>
@@ -513,7 +513,7 @@
             <input id="exposureSituation" type="text" class="input-field" placeholder="Ej: Mirar fotos de aviones" maxlength="150" />
           </div>
           <div class="slider-row">
-            <label>¿Cuánto te aleja esto de tu valor? <span id="exposureInterferenceNum">50</span>/100 · <span id="exposureInterferenceWord" class="slider-word"></span></label>
+            <label for="exposureInterference">¿Cuánto te aleja esto de tu valor? <span id="exposureInterferenceNum">50</span>/100 · <span id="exposureInterferenceWord" class="slider-word"></span></label>
             <input id="exposureInterference" type="range" min="0" max="100" step="5" value="50" />
           </div>
           <div class="slider-anchors"><span>0 = no me impide nada</span><span>100 = me bloquea por completo</span></div>

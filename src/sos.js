@@ -366,6 +366,9 @@ export function initSosModule() {
         document.getElementById("genericStep").style.display = "block";
         document.getElementById("sosStepTitle").textContent = "Mantén el enfoque";
         document.getElementById("sosStepHint").textContent = hint;
+        // Sin esto el botón decía "Siguiente" pero no hacía nada durante el temporizador.
+        el.sosNextBtn.textContent = "Terminar";
+        el.sosNextBtn.onclick = finishSos;
 
         let remaining = seconds;
         document.getElementById("sosCountdownValue").textContent = `${remaining}s`;

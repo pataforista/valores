@@ -32,7 +32,13 @@ export const AREA_LABELS = {
 export function safeJSONParse(text, fallback) {
     try {
         if (!text) return fallback;
-        return JSON.parse(text);
+        const parsed = JSON.parse(text);
+        // Si el dato guardado no tiene la forma esperada (p. ej. un objeto donde
+        // se espera una lista), usar el valor por defecto en vez de romper la carga.
+        if (Array.isArray(fallback) && !Array.isArray(parsed)) return fallback;
+        if (fallback && typeof fallback === "object" && !Array.isArray(fallback)
+            && (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))) return fallback;
+        return parsed;
     } catch {
         return fallback;
     }

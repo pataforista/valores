@@ -57,6 +57,8 @@ function initCustomValueForm() {
     localStorage.setItem(LS.customValues, JSON.stringify(customValues));
 
     toggleValue(newValue.id);
+    // El valor nuevo no existía en el mazo renderizado: hay que volver a pintarlo.
+    renderCards();
     nameInput.value = "";
     defInput.value = "";
     toast("Valor personalizado agregado");

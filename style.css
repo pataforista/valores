@@ -1367,6 +1367,17 @@ body.dark-theme #galaxy-canvas {
   transform: translateY(0) scale(1);
 }
 
+/* El display:flex de .avatar-float anulaba el atributo hidden: la brújula
+   "oculta" seguía en pantalla y su burbuja bloqueaba clics. */
+.avatar-float[hidden] {
+  display: none;
+}
+
+/* La burbuja invisible no debe capturar clics de lo que está debajo. */
+.avatar-bubble:not(.show) {
+  pointer-events: none;
+}
+
 /* Triangle */
 .avatar-bubble::after {
   content: "";
