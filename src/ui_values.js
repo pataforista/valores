@@ -110,7 +110,7 @@ export function renderCards() {
           <h3 class="card-title">${escapeHTML(v.name)}</h3>
           <p class="card-def">${escapeHTML(v.def)}</p>
           <div class="card-actions" style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button class="btn btn-sm ${isSelected ? "danger" : "secondary"} select-btn" data-id="${v.id}">
+            <button class="btn btn-sm secondary select-btn${isSelected ? " is-selected" : ""}" data-id="${v.id}" aria-pressed="${isSelected}">
               ${isSelected ? "Quitar" : "Agregar"}
             </button>
             ${isCustom ? `
@@ -174,11 +174,13 @@ function updateSingleCardState(id, isSelected) {
 
   if (isSelected) {
     cardDiv.classList.add("selected");
-    selectBtn.className = "btn btn-sm danger select-btn";
+    selectBtn.className = "btn btn-sm secondary select-btn is-selected";
+    selectBtn.setAttribute("aria-pressed", "true");
     selectBtn.textContent = "Quitar";
   } else {
     cardDiv.classList.remove("selected");
     selectBtn.className = "btn btn-sm secondary select-btn";
+    selectBtn.setAttribute("aria-pressed", "false");
     selectBtn.textContent = "Agregar";
   }
 }

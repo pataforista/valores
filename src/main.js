@@ -480,6 +480,9 @@ function initTabs() {
         if (setFocus) tabs[i]?.focus();
         tabs[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
 
+        // En SOS la Brújula se retira para no distraer (igual que la galaxia se pausa).
+        document.body.classList.toggle("in-sos", views[i]?.id === "view-sos");
+
         if (views[i]) {
             if (views[i].id === "view-sos") {
                 window.galaxyPaused = true;

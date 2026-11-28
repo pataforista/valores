@@ -302,7 +302,8 @@ function renderNextStepBanner() {
     const banner = document.getElementById("exposureNextStepBanner");
     if (!banner) return;
     const suggested = getSuggestedItem();
-    if (!suggested) {
+    // Con una sola situación, su tarjeta ya dice "Próximo paso": el banner solo repetiría.
+    if (!suggested || hierarchyItems.length < 2) {
         banner.hidden = true;
         return;
     }

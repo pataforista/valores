@@ -157,9 +157,15 @@ export const CompassAvatar = (function () {
         }, { passive: true });
 
         const hasSeenOnboarding = localStorage.getItem(LS.seenOnboarding) === "true";
-        if (hasSeenOnboarding) {
+        // Saludo una vez por sesión: conserva la presencia sin tapar contenido en cada recarga.
+        let greeted = false;
+        try { greeted = sessionStorage.getItem("vv_avatar_greeted") === "1"; } catch { /* sin almacenamiento */ }
+        if (hasSeenOnboarding && !greeted) {
+            try { sessionStorage.setItem("vv_avatar_greeted", "1"); } catch { /* sin almacenamiento */ }
             setTimeout(() => {
-                speak("Hola. Soy tu brújula: te acompaño en el camino.", "happy");
+                if (!document.body.classList.contains("in-sos")) {
+                    speak("Hola. Soy tu brújula: te acompaño en el camino.", "happy");
+                }
             }, 1000);
         }
     }

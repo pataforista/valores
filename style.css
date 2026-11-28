@@ -2647,7 +2647,10 @@ body.dark-theme #onboardingModal .intro-slide p {
   border: 1px solid var(--ring);
   border-radius: 16px;
   box-shadow: var(--shadow2);
-  z-index: 1000;
+  /* Por encima de la Brújula (2500) y su globo (2600) para que no tapen opciones. */
+  z-index: 2700;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
   min-width: 210px;
   flex-direction: column;
   padding: 8px;
@@ -3167,17 +3170,18 @@ body.dark-theme .tabs {
 
   /* En móviles, la burbuja se ancla en la parte inferior por encima del avatar
      y se oculta al interactuar o hacer scroll para no tapar navegación ni campos */
+  /* Globo compacto junto a la Brújula (antes: franja centrada sobre el contenido). */
   .avatar-bubble {
     position: fixed;
     bottom: 84px;
-    left: 16px;
+    left: auto;
     right: 16px;
-    margin: 0 auto;
-    max-width: 340px;
+    margin: 0;
+    max-width: min(240px, calc(100vw - 32px));
     width: fit-content;
-    border-radius: var(--radius-full);
-    padding: 8px 16px;
-    text-align: center;
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    text-align: left;
     background: var(--surface);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -3215,7 +3219,7 @@ body.dark-theme .tabs {
 
   .avatar-bubble {
     bottom: 76px;
-    max-width: 300px;
+    max-width: min(240px, calc(100vw - 32px));
     font-size: 0.75rem;
     padding: 6px 12px;
   }
@@ -3443,3 +3447,40 @@ body.dark-theme .safety-warning { color: var(--danger); }
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* ---- Brújula: presencia sin tapar contenido (revisión UI) ---- */
+/* En SOS se retira para no distraer en un momento de malestar alto. */
+body.in-sos .avatar-float { display: none; }
+
+/* Acción destructiva separada de las frecuentes, dentro del menú (revisión UI). */
+.menu-separator {
+  height: 1px;
+  margin: 6px 8px;
+  background: var(--ring);
+}
+.menu-item-danger { color: #b4472b; }
+body.dark-theme .menu-item-danger { color: var(--danger); }
+.menu-item-danger:hover,
+.menu-item-danger:focus { color: #a63d22; }
+body.dark-theme .menu-item-danger:hover,
+body.dark-theme .menu-item-danger:focus { color: var(--danger); }
+
+/* Carta elegida: el estado lo comunican la marca y el borde; "Quitar" queda
+   como acción secundaria en lugar de ser lo más llamativo del mazo (revisión UI). */
+.select-btn.is-selected {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--ring);
+  box-shadow: none;
+}
+.select-btn.is-selected:hover,
+.select-btn.is-selected:focus-visible {
+  color: #b4472b;
+  border-color: currentColor;
+}
+body.dark-theme .select-btn.is-selected:hover,
+body.dark-theme .select-btn.is-selected:focus-visible { color: var(--danger); }
+
+/* El header (z-index 50) crea su contexto de apilamiento: solo mientras el menú
+   está abierto se eleva sobre la Brújula para que ninguna opción quede tapada. */
+header:has(.secondary-menu.active) { z-index: 2700; }

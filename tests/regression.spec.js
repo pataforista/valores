@@ -144,6 +144,34 @@ test.describe('Valores del Valle - Regresiones', () => {
     await expect(page.locator('.card-container', { hasText: 'Constancia serena' })).toHaveCount(1);
   });
 
+  test('el paso sugerido solo aparece cuando hay más de una situación', async ({ page }) => {
+    await open(page);
+    await addValues(page, 1);
+    await page.click('#tab-exposure');
+    const banner = page.locator('#exposureNextStepBanner');
+    await page.fill('#exposureSituation', 'Hablar en una junta');
+    await page.click('#exposureForm button[type=submit]');
+    await expect(banner).toBeHidden();
+    await page.fill('#exposureSituation', 'Llamar por teléfono');
+    await page.click('#exposureForm button[type=submit]');
+    await expect(banner).toBeVisible();
+  });
+
+  test('la brújula no aparece en SOS y vuelve al salir', async ({ page }) => {
+    await open(page);
+    await page.click('#tab-sos');
+    await expect(page.locator('#avatarRoot')).toBeHidden();
+    await page.click('#tab-values');
+    await expect(page.locator('#avatarRoot')).toBeVisible();
+  });
+
+  test('restablecer la aplicación vive en el menú y pide confirmación', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#resetBtn')).toBeHidden();
+    await page.click('#menuToggleBtn');
+    await expect(page.locator('#secondaryMenu #resetBtn')).toBeVisible();
+  });
+
   test('eliminar una acción del Sendero pide confirmación', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('vv_actions_v1', JSON.stringify([

@@ -361,10 +361,10 @@ test.describe('Valores del Valle - Smoke Tests', () => {
     await expect(hierarchyItems).toHaveCount(1);
     await expect(hierarchyItems.first()).toContainText('Mirar fotos de aviones');
 
-    // El siguiente paso sugerido debe aparecer automáticamente
+    // Con una sola situación, la propia tarjeta ya marca el próximo paso:
+    // el banner de paso sugerido no la repite (ver regression.spec.js).
     const nextStepBanner = page.locator('#exposureNextStepBanner');
-    await expect(nextStepBanner).toBeVisible();
-    await expect(nextStepBanner).toContainText('Mirar fotos de aviones');
+    await expect(nextStepBanner).toBeHidden();
 
     // Practicar la exposición de punta a punta
     await page.click('#exposureHierarchyList .practice-btn');
