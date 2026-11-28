@@ -201,6 +201,13 @@ function initBackupSystem() {
             bullseye: safeJSONParse(localStorage.getItem(LS.bullseye), {}),
             bullseyeHistory: safeJSONParse(localStorage.getItem(LS.bullseyeHistory), []),
             actions: safeJSONParse(localStorage.getItem(LS.actions), []),
+            exposureItems: safeJSONParse(localStorage.getItem(LS.exposureItems), []),
+            exposureLog: safeJSONParse(localStorage.getItem(LS.exposureLog), []),
+            achievements: safeJSONParse(localStorage.getItem(LS.achievements), []),
+            totalActionsDone: Number(localStorage.getItem(LS.totalActionsDone)) || 0,
+            leavesGrounding: safeJSONParse(localStorage.getItem(LS.leavesGrounding), {}),
+            notificationConfig: safeJSONParse(localStorage.getItem(LS.notificationConfig), null),
+            exposureMetaphor: localStorage.getItem(LS.exposureMetaphor),
             theme: localStorage.getItem(LS.theme) || "light"
         };
 
@@ -276,6 +283,16 @@ function initBackupSystem() {
             hasAnyValidKey = true;
         }
 
+        for (const key of ["exposureItems", "exposureLog"]) {
+            if (data[key] !== undefined) {
+                if (!Array.isArray(data[key])) return false;
+                if (!data[key].every(x => x && typeof x === "object")) return false;
+                hasAnyValidKey = true;
+            }
+        }
+
+        if (data.achievements !== undefined && !Array.isArray(data.achievements)) return false;
+
         return hasAnyValidKey;
     }
 
@@ -284,11 +301,25 @@ function initBackupSystem() {
         if (!file) return;
 
         const reader = new FileReader();
-        reader.onload = (event) => {
+        reader.onload = async (event) => {
+            e.target.value = "";
             try {
                 const data = JSON.parse(event.target.result);
                 if (validateBackup(data)) {
+                    const confirmed = await showConfirmModal(
+                        "Restaurar Respaldo",
+                        "Los datos del archivo reemplazarán los que tienes ahora en este dispositivo. ¿Deseas continuar?",
+                        { okText: "Restaurar", cancelText: "Cancelar", isDanger: true }
+                    );
+                    if (!confirmed) return;
                     if (data.values) localStorage.setItem(LS.values, JSON.stringify(data.values));
+                    if (data.exposureItems) localStorage.setItem(LS.exposureItems, JSON.stringify(data.exposureItems));
+                    if (data.exposureLog) localStorage.setItem(LS.exposureLog, JSON.stringify(data.exposureLog));
+                    if (data.achievements) localStorage.setItem(LS.achievements, JSON.stringify(data.achievements));
+                    if (typeof data.totalActionsDone === "number") localStorage.setItem(LS.totalActionsDone, String(data.totalActionsDone));
+                    if (data.leavesGrounding && typeof data.leavesGrounding === "object") localStorage.setItem(LS.leavesGrounding, JSON.stringify(data.leavesGrounding));
+                    if (data.notificationConfig && typeof data.notificationConfig === "object") localStorage.setItem(LS.notificationConfig, JSON.stringify(data.notificationConfig));
+                    if (typeof data.exposureMetaphor === "string") localStorage.setItem(LS.exposureMetaphor, data.exposureMetaphor);
                     if (data.customValues) localStorage.setItem(LS.customValues, JSON.stringify(data.customValues));
                     if (data.bullseye) localStorage.setItem(LS.bullseye, JSON.stringify(data.bullseye));
                     if (data.bullseyeHistory) localStorage.setItem(LS.bullseyeHistory, JSON.stringify(data.bullseyeHistory));
