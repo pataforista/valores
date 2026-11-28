@@ -272,7 +272,6 @@ main {
 
 .view {
   display: none;
-  animation: fadeIn 0.3s ease-out;
 }
 
 .view.active {
@@ -3601,4 +3600,234 @@ header.menu-open { z-index: 2700; }
   .avatar-float.minimized { bottom: calc(80px + env(safe-area-inset-bottom)); }
   .avatar-bubble { bottom: calc(144px + env(safe-area-inset-bottom)); }
   #toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+
+/* =====================================================================
+   Cabecera compacta + paleta pastel de realce
+   - La cabecera ocupa una sola línea en todas las anchuras (antes: 116 px en
+     móvil porque título, subtítulo y "⋯" se apilaban en tres filas).
+   - Pastel = fondo de realce; "tinta" = su par oscuro para texto con contraste
+     AA sobre ese fondo. En oscuro se invierten: tinte translúcido + tinta clara.
+   ===================================================================== */
+:root {
+  --header-h: 56px;
+
+  /* Tokens que el resto de la hoja usaba sin definir */
+  --muted: var(--text-secondary);
+  --ring: rgba(15, 23, 42, 0.10);
+
+  --pastel-sage: #DDF0E6;
+  --pastel-sky: #DCEAF8;
+  --pastel-peach: #FCE4D8;
+  --pastel-lavender: #E8E3F8;
+  --pastel-butter: #FBF0CF;
+
+  --ink-sage: #2C6A59;
+  --ink-sky: #2B5C8A;
+  --ink-peach: #9E4325;
+  --ink-lavender: #574697;
+  --ink-butter: #74560F;
+}
+
+body.dark-theme {
+  /* var() en :root se resuelve con los valores claros: hay que redeclararlo. */
+  --muted: #CBD5E1;
+  --ring: rgba(255, 255, 255, 0.10);
+
+  --pastel-sage: rgba(134, 214, 184, 0.14);
+  --pastel-sky: rgba(140, 187, 240, 0.14);
+  --pastel-peach: rgba(245, 166, 135, 0.14);
+  --pastel-lavender: rgba(178, 160, 240, 0.16);
+  --pastel-butter: rgba(240, 210, 130, 0.14);
+
+  --ink-sage: #A6E6CF;
+  --ink-sky: #AFD0F5;
+  --ink-peach: #F6BCA4;
+  --ink-lavender: #CDBFF7;
+  --ink-butter: #F1D894;
+}
+
+/* --- Cabecera: una fila, altura fija --- */
+header {
+  height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 1.25rem 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-3);
+  background:
+    linear-gradient(100deg, var(--pastel-sage) 0%, var(--pastel-sky) 45%, var(--pastel-lavender) 100%);
+  border-bottom: 0;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+/* Franja pastel inferior: firma visual en lugar de un borde gris. */
+header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #9FD8C3, #A9C9F0, #C6B8F0, #F4BFA6, #F2D48E);
+  opacity: 0.9;
+  pointer-events: none;
+}
+body.dark-theme header {
+  background:
+    linear-gradient(100deg, rgba(30, 41, 59, 0.92), rgba(30, 41, 59, 0.92)),
+    var(--surface);
+  background-blend-mode: normal;
+}
+body.dark-theme header::after { opacity: 0.55; }
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.brand h1 {
+  font-size: 1.15rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-sage);
+  letter-spacing: -0.01em;
+}
+body.dark-theme .brand h1 { color: var(--primary); }
+.brand small {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.top-actions {
+  flex: none;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.top-actions .icon-btn {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.toggle-menu-btn { color: var(--ink-sage); }
+body.dark-theme .toggle-menu-btn { color: var(--primary); }
+.icon-btn:hover { background: rgba(255, 255, 255, 0.55); }
+body.dark-theme .icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
+
+/* Las pestañas de escritorio se pegan justo debajo de la cabecera
+   (en ≤560 px son la barra inferior fija y no llevan "top"). */
+@media (min-width: 561px) {
+  .tabs { top: calc(var(--header-h) + 8px); }
+}
+
+@media (max-width: 768px) {
+  header {
+    padding: env(safe-area-inset-top, 0px) 0.75rem 0 1rem;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+  .brand,
+  .top-actions { width: auto; }
+  .brand h1 { font-size: 1.05rem; }
+}
+@media (min-width: 561px) and (max-width: 768px) {
+  .tabs { top: calc(var(--header-h) + 6px); }
+}
+
+/* Móvil: sin subtítulo (vive en "Acerca de") y la cabecera se repliega al
+   desplazarse hacia abajo; reaparece al subir. */
+@media (max-width: 560px) {
+  :root { --header-h: 50px; }
+  .brand small { display: none; }
+  header.header-hidden:not(.menu-open) {
+    transform: translateY(-100%);
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  header { transition: none; }
+}
+
+/* --- Pestañas: realce pastel en lugar de gris --- */
+.tab-btn:not(.active):hover {
+  background: var(--pastel-sage);
+  color: var(--ink-sage);
+}
+@media (max-width: 560px) {
+  .tab-btn.active .tab-icon { background: var(--pastel-sage); }
+  .tab-btn.active { color: var(--ink-sage); }
+  body.dark-theme .tab-btn.active { color: var(--ink-sage); }
+}
+
+/* --- Mazo: un pastel por dominio vital --- */
+.deck-group[data-domain="work"]    { --dg-bg: var(--pastel-sky);      --dg-ink: var(--ink-sky); }
+.deck-group[data-domain="rel"]     { --dg-bg: var(--pastel-peach);    --dg-ink: var(--ink-peach); }
+.deck-group[data-domain="growth"]  { --dg-bg: var(--pastel-sage);     --dg-ink: var(--ink-sage); }
+.deck-group[data-domain="leisure"] { --dg-bg: var(--pastel-lavender); --dg-ink: var(--ink-lavender); }
+.deck-group {
+  border-color: var(--ring);
+  border-left: 4px solid var(--dg-ink, var(--primary));
+}
+.deck-group-summary { background: var(--dg-bg, transparent); }
+.deck-group[open] > .deck-group-summary { margin-bottom: var(--space-3); }
+.deck-group-title { color: var(--dg-ink, var(--text)); }
+.deck-group-summary::after {
+  border-color: var(--dg-ink, var(--text-secondary));
+}
+.deck-group .card-title { color: var(--dg-ink, var(--text)); }
+
+/* --- Realces sueltos --- */
+.custom-val-details {
+  background: var(--pastel-lavender);
+  border-color: transparent;
+}
+.custom-value-summary { color: var(--ink-lavender); }
+.custom-value-summary:hover { color: var(--ink-lavender); text-decoration: underline; }
+
+.crisis-notice-card {
+  background: var(--pastel-peach);
+  border-color: transparent;
+}
+.crisis-notice-card strong { color: var(--ink-peach); }
+
+.status-pill { background: var(--pastel-butter); color: var(--ink-butter); }
+.status-pill.done { background: var(--pastel-sage); color: var(--ink-sage); box-shadow: none; }
+body.dark-theme .status-pill { background: var(--pastel-butter); color: var(--ink-butter); }
+
+input:focus, textarea:focus, select:focus {
+  box-shadow: 0 0 0 3px var(--pastel-sky);
+}
+
+/* Controles del mazo en oscuro: heredaban blanco del sistema. */
+body.dark-theme .deck-search-input,
+body.dark-theme .deck-filter-select {
+  background-color: var(--card);
+  color: var(--text);
+  border-color: var(--ring);
+}
+
+/* --- Navegación: respuesta táctil inmediata --- */
+.tab-btn {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tab-btn:active { transform: scale(0.96); }
+@media (max-width: 560px) {
+  .tab-btn { transition: color var(--transition-fast); }
+  .tab-btn:active { transform: none; }
+  .tab-btn:active .tab-icon { transform: scale(0.9); }
+  .tab-icon { transition: background-color var(--transition-fast), transform var(--transition-fast); }
+  .tabs { overscroll-behavior: contain; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-btn:active,
+  .tab-btn:active .tab-icon { transform: none; }
 }
