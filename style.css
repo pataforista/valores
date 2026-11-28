@@ -3408,3 +3408,38 @@ body.dark-theme .leaf-item-return {
   display: grid;
   gap: 8px;
 }
+
+/* ---- Accesibilidad: contraste WCAG 2.2 AA (revisión UI) ---- */
+/* Tema claro: tonos oscurecidos de cada área (>= 5:1 sobre blanco). */
+.bullseye-label-top { color: #0369a1; }
+.bullseye-label-right { color: #be123c; }
+.bullseye-label-bottom { color: #047857; }
+.bullseye-label-left { color: #b45309; }
+/* Tema oscuro: tonos claros originales (>= 5:1 sobre #1e293b). */
+body.dark-theme .bullseye-label-top { color: #0ea5e9; }
+body.dark-theme .bullseye-label-right { color: #fb7185; }
+body.dark-theme .bullseye-label-bottom { color: #10b981; }
+body.dark-theme .bullseye-label-left { color: #f59e0b; }
+
+/* Aviso médico de TIP: antes 2.95:1 en tema claro. */
+.safety-warning {
+  font-size: 0.78rem;
+  margin-bottom: 12px;
+  color: #a63d22;
+}
+body.dark-theme .safety-warning { color: var(--danger); }
+
+/* Resumen del pie legal: sin outline:none (foco visible) y contraste suficiente. */
+.footer-legal-summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin: 12px 0;
+  font-size: 0.9rem;
+  min-height: 24px;
+}
+.footer-legal-summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
