@@ -79,6 +79,7 @@ function initHeaderMenu() {
 
     const showMenu = () => {
         menu.classList.add("active");
+        toggleBtn.closest("header")?.classList.add("menu-open");
         toggleBtn.setAttribute("aria-expanded", "true");
         const firstItem = menu.querySelector(".menu-item");
         firstItem?.focus();
@@ -86,6 +87,7 @@ function initHeaderMenu() {
 
     const hideMenu = () => {
         menu.classList.remove("active");
+        toggleBtn.closest("header")?.classList.remove("menu-open");
         toggleBtn.setAttribute("aria-expanded", "false");
     };
 
@@ -308,7 +310,7 @@ function initBackupSystem() {
                 if (validateBackup(data)) {
                     const confirmed = await showConfirmModal(
                         "Restaurar Respaldo",
-                        "Los datos del archivo reemplazarán los que tienes ahora en este dispositivo. ¿Deseas continuar?",
+                        "Lo que contiene el archivo reemplazará esos mismos datos en este dispositivo; lo que el archivo no incluya se conserva. ¿Deseas continuar?",
                         { okText: "Restaurar", cancelText: "Cancelar", isDanger: true }
                     );
                     if (!confirmed) return;
@@ -616,7 +618,9 @@ function initResetAll() {
         deleteModal.style.opacity = 0;
         deleteModal.style.pointerEvents = "none";
         setTimeout(() => deleteModal.style.display = "none", 400);
-        deleteOpener?.focus?.();
+        // El botón vive en el menú, que ya se cerró: devolver el foco a quien lo abre.
+        if (deleteOpener && deleteOpener.offsetParent === null) document.getElementById("menuToggleBtn")?.focus();
+        else deleteOpener?.focus?.();
     };
 
     cancelBtn?.addEventListener("click", hideDeleteModal);

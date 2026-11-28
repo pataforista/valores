@@ -207,6 +207,40 @@ test.describe('Valores del Valle - Regresiones', () => {
     }
   });
 
+  test('en móvil el pie legal no queda bajo la barra inferior', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await open(page);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(300);
+    const summary = page.locator('.footer-legal-summary');
+    const s = await summary.boundingBox();
+    const bar = await page.locator('.tabs').boundingBox();
+    // Chromium no emula la zona segura del iPhone (~34 px extra en la barra): exigir esa holgura.
+    expect(bar.y - (s.y + s.height)).toBeGreaterThanOrEqual(34);
+    await summary.click({ timeout: 3000 });
+    await expect(page.locator('.footer-disclaimers')).toHaveAttribute('open', '');
+  });
+
+  test('un valor propio queda a la vista aunque su bloque estuviera cerrado', async ({ page }) => {
+    await open(page);
+    await page.click('.custom-value-summary');
+    await page.fill('#customName', 'Constancia serena');
+    await page.fill('#customDef', 'Seguir con calma');
+    await page.click('#addCustomBtn');
+    const card = page.locator('.card-container', { hasText: 'Constancia serena' });
+    await expect(card).toBeInViewport({ timeout: 3000 });
+  });
+
+  test('abrir y cerrar un bloque rápido no deja cartas translúcidas', async ({ page }) => {
+    await open(page);
+    const summary = page.locator('.deck-group[data-domain="rel"] > summary');
+    for (let i = 0; i < 3; i++) { await summary.click(); await page.waitForTimeout(60); }
+    await page.waitForTimeout(900);
+    const opacities = await page.locator('.deck-group[data-domain="rel"] .card-container')
+      .evaluateAll(cards => cards.map(c => getComputedStyle(c).opacity));
+    expect(opacities.every(o => o === '1')).toBe(true);
+  });
+
   test('eliminar una acción del Sendero pide confirmación', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('vv_actions_v1', JSON.stringify([

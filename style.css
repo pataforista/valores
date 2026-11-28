@@ -3484,8 +3484,8 @@ body.dark-theme .select-btn.is-selected:hover,
 body.dark-theme .select-btn.is-selected:focus-visible { color: var(--danger); }
 
 /* El header (z-index 50) crea su contexto de apilamiento: solo mientras el menú
-   está abierto se eleva sobre la Brújula para que ninguna opción quede tapada. */
-header:has(.secondary-menu.active) { z-index: 2700; }
+   está abierto (clase puesta desde JS, sin depender de :has) se eleva sobre la Brújula. */
+header.menu-open { z-index: 2700; }
 
 /* ===== Mazo de valores: bloques por dominio (divulgación progresiva) ===== */
 .deck-group {
@@ -3594,7 +3594,9 @@ header:has(.secondary-menu.active) { z-index: 2700; }
   body.dark-theme #tab-sos { color: var(--danger); }
 
   /* Espacio para la barra: contenido, Brújula, su globo y avisos suben. */
-  main { padding-bottom: calc(6rem + 72px + env(safe-area-inset-bottom)); }
+  /* El pie va después de <main>: es él quien necesita el espacio de la barra. */
+  .app-footer { padding-bottom: calc(24px + 72px + env(safe-area-inset-bottom)); }
+  :root { --offline-indicator-bottom: calc(88px + env(safe-area-inset-bottom)); }
   .avatar-float,
   .avatar-float.minimized { bottom: calc(80px + env(safe-area-inset-bottom)); }
   .avatar-bubble { bottom: calc(144px + env(safe-area-inset-bottom)); }

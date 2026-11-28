@@ -59,7 +59,8 @@ function initCustomValueForm() {
     toggleValue(newValue.id);
     // El valor nuevo no existía en el mazo renderizado: hay que volver a pintarlo.
     renderCards();
-    revealCard(newValue.id);
+    // toggleValue restaura el scroll en el siguiente frame: revelar después de eso.
+    requestAnimationFrame(() => requestAnimationFrame(() => revealCard(newValue.id)));
     nameInput.value = "";
     defInput.value = "";
     toast("Valor personalizado agregado");
@@ -96,12 +97,14 @@ export function renderCards() {
   }
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const animate = (card, i) => gsap.from(card, {
-    opacity: 0,
-    y: reduced ? 0 : 8,
-    duration: reduced ? 0 : 0.2,
-    delay: reduced ? 0 : Math.min(i * 0.015, 0.25)
-  });
+  // fromTo con destino explícito: gsap.from tomaba la opacidad a medio fundido como
+  // destino si el bloque se abría y cerraba rápido, y las cartas quedaban translúcidas.
+  const animate = (card, i) => {
+    gsap.killTweensOf(card);
+    gsap.fromTo(card,
+      { opacity: 0, y: reduced ? 0 : 8 },
+      { opacity: 1, y: 0, duration: reduced ? 0 : 0.2, delay: reduced ? 0 : Math.min(i * 0.015, 0.25), clearProps: "opacity,transform" });
+  };
 
   // Sin búsqueda ni filtros: divulgación progresiva por dominio (4 bloques plegables).
   // Con búsqueda o filtros: lista plana, para ver todos los resultados juntos.
