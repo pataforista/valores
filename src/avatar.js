@@ -136,30 +136,27 @@ export const CompassAvatar = (function () {
         });
 
         // Descartar la burbuja al hacer clic o toque sobre ella
-        bubble?.addEventListener("click", () => {
-            clearTimeout(speakTimer);
-            bubble.classList.remove("show");
-        });
+        bubble?.addEventListener("click", dismissBubble);
 
         // Ocultar la burbuja si el usuario interactúa con un campo de formulario o hace scroll
         document.addEventListener("focusin", (e) => {
-            if (e.target.matches("input, textarea, select")) {
-                clearTimeout(speakTimer);
-                bubble?.classList.remove("show");
-            }
+            if (e.target.matches("input, textarea, select")) dismissBubble();
         });
 
         window.addEventListener("scroll", () => {
-            if (bubble?.classList.contains("show")) {
-                clearTimeout(speakTimer);
-                bubble.classList.remove("show");
-            }
+            if (bubble?.classList.contains("show")) dismissBubble();
         }, { passive: true });
 
         const hasSeenOnboarding = localStorage.getItem(LS.seenOnboarding) === "true";
-        if (hasSeenOnboarding) {
+        // Saludo una vez por sesión: conserva la presencia sin tapar contenido en cada recarga.
+        let greeted = false;
+        try { greeted = sessionStorage.getItem("vv_avatar_greeted") === "1"; } catch { /* sin almacenamiento */ }
+        if (hasSeenOnboarding && !greeted) {
+            try { sessionStorage.setItem("vv_avatar_greeted", "1"); } catch { /* sin almacenamiento */ }
             setTimeout(() => {
-                speak("Hola. Soy tu brújula: te acompaño en el camino.", "happy");
+                if (!document.body.classList.contains("in-sos")) {
+                    speak("Hola. Soy tu brújula: te acompaño en el camino.", "happy");
+                }
             }, 1000);
         }
     }
@@ -170,8 +167,19 @@ export const CompassAvatar = (function () {
         compass.classList.add("state-" + next);
     }
 
+    // gsap deja opacity/transform en línea: quitar solo .show dejaba la burbuja visible.
+    function dismissBubble() {
+        clearTimeout(speakTimer);
+        if (!bubble) return;
+        gsap.killTweensOf(bubble);
+        bubble.classList.remove("show");
+        gsap.set(bubble, { clearProps: "opacity,transform" });
+    }
+
     function speak(text, nextState) {
         if (!compass) return;
+        // En SOS la Brújula está oculta: no hablar ni sonar sobre la técnica en curso.
+        if (document.body.classList.contains("in-sos")) return;
         if (nextState) setState(nextState);
 
         if (bubbleText) bubbleText.textContent = text;

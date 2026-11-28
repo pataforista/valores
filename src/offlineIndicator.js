@@ -12,7 +12,7 @@ function createIndicator() {
     indicatorElement.id = "offline-indicator";
     indicatorElement.style.cssText = `
         position: fixed;
-        bottom: 80px;
+        bottom: var(--offline-indicator-bottom, 80px);
         left: 20px;
         background: var(--card);
         border: 1px solid var(--ring);

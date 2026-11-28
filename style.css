@@ -450,6 +450,8 @@ body.dark-theme .btn.primary:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  /* Solo informa (role=status): nunca debe capturar toques de lo que está debajo. */
+  pointer-events: none;
 }
 
 #toast.show {
@@ -1365,6 +1367,17 @@ body.dark-theme #galaxy-canvas {
 .avatar-bubble.show {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+/* El display:flex de .avatar-float anulaba el atributo hidden: la brújula
+   "oculta" seguía en pantalla y su burbuja bloqueaba clics. */
+.avatar-float[hidden] {
+  display: none;
+}
+
+/* La burbuja invisible no debe capturar clics de lo que está debajo. */
+.avatar-bubble:not(.show) {
+  pointer-events: none;
 }
 
 /* Triangle */
@@ -2636,7 +2649,10 @@ body.dark-theme #onboardingModal .intro-slide p {
   border: 1px solid var(--ring);
   border-radius: 16px;
   box-shadow: var(--shadow2);
-  z-index: 1000;
+  /* Por encima de la Brújula (2500) y su globo (2600) para que no tapen opciones. */
+  z-index: 2700;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
   min-width: 210px;
   flex-direction: column;
   padding: 8px;
@@ -3156,17 +3172,18 @@ body.dark-theme .tabs {
 
   /* En móviles, la burbuja se ancla en la parte inferior por encima del avatar
      y se oculta al interactuar o hacer scroll para no tapar navegación ni campos */
+  /* Globo compacto junto a la Brújula (antes: franja centrada sobre el contenido). */
   .avatar-bubble {
     position: fixed;
     bottom: 84px;
-    left: 16px;
+    left: auto;
     right: 16px;
-    margin: 0 auto;
-    max-width: 340px;
+    margin: 0;
+    max-width: min(240px, calc(100vw - 32px));
     width: fit-content;
-    border-radius: var(--radius-full);
-    padding: 8px 16px;
-    text-align: center;
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    text-align: left;
     background: var(--surface);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -3204,7 +3221,7 @@ body.dark-theme .tabs {
 
   .avatar-bubble {
     bottom: 76px;
-    max-width: 300px;
+    max-width: min(240px, calc(100vw - 32px));
     font-size: 0.75rem;
     padding: 6px 12px;
   }
@@ -3396,4 +3413,192 @@ body.dark-theme .leaf-item-return {
 .grid-inputs {
   display: grid;
   gap: 8px;
+}
+
+/* ---- Accesibilidad: contraste WCAG 2.2 AA (revisión UI) ---- */
+/* Tema claro: tonos oscurecidos de cada área (>= 5:1 sobre blanco). */
+.bullseye-label-top { color: #0369a1; }
+.bullseye-label-right { color: #be123c; }
+.bullseye-label-bottom { color: #047857; }
+.bullseye-label-left { color: #b45309; }
+/* Tema oscuro: tonos claros originales (>= 5:1 sobre #1e293b). */
+body.dark-theme .bullseye-label-top { color: #0ea5e9; }
+body.dark-theme .bullseye-label-right { color: #fb7185; }
+body.dark-theme .bullseye-label-bottom { color: #10b981; }
+body.dark-theme .bullseye-label-left { color: #f59e0b; }
+
+/* Aviso médico de TIP: antes 2.95:1 en tema claro. */
+.safety-warning {
+  font-size: 0.78rem;
+  margin-bottom: 12px;
+  color: #a63d22;
+}
+body.dark-theme .safety-warning { color: var(--danger); }
+
+/* Resumen del pie legal: sin outline:none (foco visible) y contraste suficiente. */
+.footer-legal-summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin: 12px 0;
+  font-size: 0.9rem;
+  min-height: 24px;
+}
+.footer-legal-summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---- Brújula: presencia sin tapar contenido (revisión UI) ---- */
+/* En SOS se retira para no distraer en un momento de malestar alto. */
+body.in-sos .avatar-float { display: none; }
+
+/* Acción destructiva separada de las frecuentes, dentro del menú (revisión UI). */
+.menu-separator {
+  height: 1px;
+  margin: 6px 8px;
+  background: var(--ring);
+}
+.menu-item-danger { color: #b4472b; }
+body.dark-theme .menu-item-danger { color: var(--danger); }
+.menu-item-danger:hover,
+.menu-item-danger:focus { color: #a63d22; }
+body.dark-theme .menu-item-danger:hover,
+body.dark-theme .menu-item-danger:focus { color: var(--danger); }
+
+/* Carta elegida: el estado lo comunican la marca y el borde; "Quitar" queda
+   como acción secundaria en lugar de ser lo más llamativo del mazo (revisión UI). */
+.select-btn.is-selected {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--ring);
+  box-shadow: none;
+}
+.select-btn.is-selected:hover,
+.select-btn.is-selected:focus-visible {
+  color: #b4472b;
+  border-color: currentColor;
+}
+body.dark-theme .select-btn.is-selected:hover,
+body.dark-theme .select-btn.is-selected:focus-visible { color: var(--danger); }
+
+/* El header (z-index 50) crea su contexto de apilamiento: solo mientras el menú
+   está abierto (clase puesta desde JS, sin depender de :has) se eleva sobre la Brújula. */
+header.menu-open { z-index: 2700; }
+
+/* ===== Mazo de valores: bloques por dominio (divulgación progresiva) ===== */
+.deck-group {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border: 1px solid var(--ring);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.deck-group + .deck-group { margin-top: 2px; }
+.deck-group-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+.deck-group-summary::-webkit-details-marker { display: none; }
+.deck-group-summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform var(--transition-fast);
+}
+.deck-group[open] > .deck-group-summary::after { transform: rotate(-135deg) translateY(-2px); }
+.deck-group-summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+.deck-group-title { font-weight: 700; color: var(--text); }
+.deck-group-meta {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.deck-group-grid { padding: 0 var(--space-3) var(--space-3); }
+@media (prefers-reduced-motion: reduce) {
+  .deck-group-summary::after { transition: none; }
+}
+
+/* ===== Navegación: barra inferior en móvil (alcance del pulgar) ===== */
+.tab-icon { display: none; }
+
+@media (max-width: 560px) {
+  .tabs {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    border-width: 1px 0 0;
+    overflow: visible;
+    z-index: 2400; /* bajo la Brújula (2500) y los modales (5000+) */
+  }
+  .tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 4px 0;
+    font-size: 0.7rem;
+    border-radius: 14px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  .tab-btn:not(.active):hover { background: transparent; }
+  .tab-icon {
+    display: block;
+    box-sizing: content-box;
+    padding: 3px 14px;
+    border-radius: var(--radius-full);
+    transition: background-color var(--transition-fast);
+  }
+  /* Indicador activo tipo píldora detrás del icono (patrón de barra de navegación actual). */
+  .tab-btn.active,
+  body.dark-theme .tab-btn.active {
+    background: transparent;
+    box-shadow: none;
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .tab-btn.active .tab-icon { background: var(--primary-muted); background: color-mix(in srgb, var(--primary) 16%, transparent); }
+  body.dark-theme .tab-btn.active { color: var(--primary-light); }
+  /* SOS siempre reconocible, incluso sin estar activo. */
+  #tab-sos { color: #b4472b; }
+  body.dark-theme #tab-sos { color: var(--danger); }
+
+  /* Espacio para la barra: contenido, Brújula, su globo y avisos suben. */
+  /* El pie va después de <main>: es él quien necesita el espacio de la barra. */
+  .app-footer { padding-bottom: calc(24px + 72px + env(safe-area-inset-bottom)); }
+  :root { --offline-indicator-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .avatar-float,
+  .avatar-float.minimized { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .avatar-bubble { bottom: calc(144px + env(safe-area-inset-bottom)); }
+  #toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
 }

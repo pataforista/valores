@@ -2,7 +2,7 @@
 
 import { el } from "./dom.js";
 import { getActiveValues } from "./values.js";
-import { LS, safeJSONParse, toast, escapeHTML, copyToClipboard, AREA_LABELS, formatDateText, showCopyFallbackModal } from "./utils.js";
+import { LS, safeJSONParse, toast, escapeHTML, copyToClipboard, AREA_LABELS, formatDateText, showCopyFallbackModal, showConfirmModal } from "./utils.js";
 import { SoundFX, isSoundEnabled } from "./audio.js";
 import { CompassAvatar } from "./avatar.js";
 import { updateAchievements } from "./achievements.js";
@@ -351,7 +351,9 @@ export function renderActionsList() {
             updateAchievements(committedActions);
             notifySaved("Estado de acción actualizado");
         };
-        li.querySelector(".remove-action").onclick = () => {
+        li.querySelector(".remove-action").onclick = async () => {
+            const ok = await showConfirmModal("¿Eliminar acción?", "¿Seguro que deseas eliminar este compromiso y sus barreras?");
+            if (!ok) return;
             const idx = committedActions.indexOf(a);
             if (idx > -1) committedActions.splice(idx, 1);
             localStorage.setItem(LS.actions, JSON.stringify(committedActions));

@@ -59,7 +59,7 @@
           </button>
           <button class="menu-item" id="themeBtn" role="menuitem" title="Tema">
             <svg class="icon-svg svg-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            <svg class="icon-svg svg-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg class="icon-svg svg-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             <span>Tema</span>
           </button>
           <button class="menu-item" id="helpBtn" role="menuitem" title="Ayuda / Intro">
@@ -82,6 +82,11 @@
             <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span id="notificationsBtnText">Notificaciones</span>
           </button>
+          <div class="menu-separator" role="separator"></div>
+          <button class="menu-item menu-item-danger" id="resetBtn" role="menuitem" title="Restablecer aplicación">
+            <svg class="icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Restablecer aplicación</span>
+          </button>
         </div>
       </div>
       
@@ -90,12 +95,12 @@
   </header>
 
   <div class="tabs" role="tablist" aria-label="Navegación principal">
-    <button class="tab-btn active" id="tab-values" role="tab" aria-selected="true" aria-controls="view-values" tabindex="0">Valores</button>
-    <button class="tab-btn" id="tab-bullseye" role="tab" aria-selected="false" aria-controls="view-bullseye" tabindex="-1">Diana</button>
-    <button class="tab-btn" id="tab-path" role="tab" aria-selected="false" aria-controls="view-path" tabindex="-1">Sendero</button>
-    <button class="tab-btn" id="tab-leaves" role="tab" aria-selected="false" aria-controls="view-leaves" tabindex="-1">Hojas</button>
-    <button class="tab-btn" id="tab-exposure" role="tab" aria-selected="false" aria-controls="view-exposure" tabindex="-1">Miedos</button>
-    <button class="tab-btn" id="tab-sos" role="tab" aria-selected="false" aria-controls="view-sos" tabindex="-1">SOS</button>
+    <button class="tab-btn active" id="tab-values" role="tab" aria-selected="true" aria-controls="view-values" tabindex="0"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><span class="tab-label">Valores</span></button>
+    <button class="tab-btn" id="tab-bullseye" role="tab" aria-selected="false" aria-controls="view-bullseye" tabindex="-1"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span class="tab-label">Diana</span></button>
+    <button class="tab-btn" id="tab-path" role="tab" aria-selected="false" aria-controls="view-path" tabindex="-1"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span class="tab-label">Sendero</span></button>
+    <button class="tab-btn" id="tab-leaves" role="tab" aria-selected="false" aria-controls="view-leaves" tabindex="-1"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg><span class="tab-label">Hojas</span></button>
+    <button class="tab-btn" id="tab-exposure" role="tab" aria-selected="false" aria-controls="view-exposure" tabindex="-1"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg><span class="tab-label">Miedos</span></button>
+    <button class="tab-btn" id="tab-sos" role="tab" aria-selected="false" aria-controls="view-sos" tabindex="-1"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></svg><span class="tab-label">SOS</span></button>
   </div>
 
   <main>
@@ -159,8 +164,7 @@
             </label>
           </div>
           <p class="hint">
-            100 = más cerca del centro (más en línea con tus valores). 0 = más lejos. Ajusta cada área según tu última
-            semana.
+            Ajusta cada área según tu última semana. Cuanto más cerca del centro, más en línea con tus valores.
           </p>
 
           <div class="bullseye-visual" id="targetBoard" aria-label="Diana de valores">
@@ -318,7 +322,7 @@
             <div class="inline-actions">
               <button class="btn primary" type="button" id="addInternalBarrier">Agregar barrera</button>
               <button type="button" class="btn-suggest" id="suggestSkillBtn">
-                <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
+                <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
                 <span>Sugerir habilidad</span>
               </button>
               <span class="hint" id="mindfulnessHint">Sugeriremos una habilidad según la barrera ingresada.</span>
@@ -419,7 +423,7 @@
 
         <!-- Entrada del Pensamiento -->
         <div class="leaf-input-row">
-          <input type="text" id="leafInput" class="input-field" placeholder="¿Qué pensamiento pones en la hoja? (Enter para lanzar)" maxlength="120" />
+          <input type="text" id="leafInput" class="input-field" aria-label="Pensamiento para poner en la hoja" placeholder="¿Qué pensamiento pones en la hoja? (Enter para lanzar)" maxlength="120" />
           <button class="btn primary icon-inline-text" id="addLeafBtn" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             <span>Dejar ir</span>
@@ -513,7 +517,7 @@
             <input id="exposureSituation" type="text" class="input-field" placeholder="Ej: Mirar fotos de aviones" maxlength="150" />
           </div>
           <div class="slider-row">
-            <label>¿Cuánto te aleja esto de tu valor? <span id="exposureInterferenceNum">50</span>/100 · <span id="exposureInterferenceWord" class="slider-word"></span></label>
+            <label for="exposureInterference">¿Cuánto te aleja esto de tu valor? <span id="exposureInterferenceNum">50</span>/100 · <span id="exposureInterferenceWord" class="slider-word"></span></label>
             <input id="exposureInterference" type="range" min="0" max="100" step="5" value="50" />
           </div>
           <div class="slider-anchors"><span>0 = no me impide nada</span><span>100 = me bloquea por completo</span></div>
@@ -686,7 +690,7 @@
       <section class="card-panel tip-panel mt-16">
         <div class="panel-title"><span>Habilidades TIP · DBT</span></div>
         <p class="hint">Regulación fisiológica: baja la activación corporal para recuperar claridad.</p>
-        <p class="hint" style="font-size:0.78rem; margin-bottom:12px; color: var(--danger);">
+        <p class="hint safety-warning">
           Aviso: Si tienes problemas de corazón, presión arterial baja o condiciones médicas restrictivas, consulta a un profesional antes de usar agua fría intensa o ejercicio vigoroso.
         </p>
         <div class="tip-grid">
@@ -743,19 +747,13 @@
       </p>
     </div>
 
-    <div class="footer-actions-row">
-      <button id="resetBtn" class="btn danger" style="display:inline-flex; align-items:center; gap:8px;">
-        <svg class="icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        <span>Restablecer aplicación</span>
-      </button>
-    </div>
 
     <p class="medical-warning" style="margin-top: 12px; margin-bottom: 8px;">
       <strong>Aviso de uso:</strong> Esta aplicación es una herramienta de autoexploración y práctica. <strong>No sustituye</strong> la atención diagnóstica o terapéutica de un profesional de la salud mental.
     </p>
 
     <details class="footer-disclaimers">
-      <summary style="cursor:pointer; color:var(--primary); font-weight:600; margin:12px 0; outline:none; font-size:0.9rem;">Información legal, contacto y colaboración</summary>
+      <summary class="footer-legal-summary">Información legal, contacto y colaboración</summary>
       <p><strong>Autor:</strong> César Celada</p>
       <p><strong>Contacto:</strong> Para aclaraciones, mejoras o sugerencias, escribe a
         <a href="mailto:drceladapsiquiatria@gmail.com" class="primary-underline-link">drceladapsiquiatria@gmail.com</a>.
@@ -834,8 +832,9 @@
       <strong class="avatar-title">Brújula</strong>
       <span id="avatarText">Hola, estoy aquí para guiarte.</span>
     </div>
-    <div class="avatar-container" id="avatarBox" aria-label="Avatar Brújula">
-      <svg viewBox="0 0 240 280" role="img" class="full-svg">
+    <div class="avatar-container" id="avatarBox">
+      <svg viewBox="0 0 240 280" role="img" class="full-svg" aria-labelledby="avatarSvgTitle">
+        <title id="avatarSvgTitle">Brújula, tu acompañante</title>
         <g id="compass" class="state-neutral">
           <!-- Limbs (Background) -->
           <path class="character-limb" d="M80 220 L60 250" /> <!-- Left Leg -->
