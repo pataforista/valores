@@ -55,6 +55,7 @@ async function init() {
     runSafe("Intro Module", initIntro);
     runSafe("Info Card", initInfoCard);
     runSafe("Header Menu", initHeaderMenu);
+    runSafe("Header Auto-hide", initHeaderAutoHide);
     runSafe("Service Worker Registration", registerSW);
     runSafe("Notifications", initNotifications);
     runSafe("Achievements", initAchievements);
@@ -122,6 +123,30 @@ function initHeaderMenu() {
             hideMenu();
         }
     });
+}
+
+// En móvil la cabecera se repliega al bajar y vuelve al subir: libera ~50 px
+// de pantalla en todas las vistas. Solo actúa por debajo de 560 px (el CSS
+// ignora la clase en anchos mayores) y nunca con el menú abierto.
+function initHeaderAutoHide() {
+    const header = document.querySelector("header");
+    if (!header) return;
+    let lastY = window.scrollY;
+    let ticking = false;
+    const update = () => {
+        ticking = false;
+        const y = window.scrollY;
+        const delta = y - lastY;
+        if (Math.abs(delta) < 6) return;
+        const hide = delta > 0 && y > 80 && !header.classList.contains("menu-open");
+        header.classList.toggle("header-hidden", hide);
+        lastY = y;
+    };
+    window.addEventListener("scroll", () => {
+        if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    // Si el foco del teclado entra en la cabecera, se muestra.
+    header.addEventListener("focusin", () => header.classList.remove("header-hidden"));
 }
 
 // Si GSAP no llegó a cargar (red, bloqueo, etc.), define un sustituto sin
