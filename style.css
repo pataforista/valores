@@ -272,7 +272,6 @@ main {
 
 .view {
   display: none;
-  animation: fadeIn 0.3s ease-out;
 }
 
 .view.active {
@@ -3813,4 +3812,22 @@ body.dark-theme .deck-filter-select {
   background-color: var(--card);
   color: var(--text);
   border-color: var(--ring);
+}
+
+/* --- Navegación: respuesta táctil inmediata --- */
+.tab-btn {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tab-btn:active { transform: scale(0.96); }
+@media (max-width: 560px) {
+  .tab-btn { transition: color var(--transition-fast); }
+  .tab-btn:active { transform: none; }
+  .tab-btn:active .tab-icon { transform: scale(0.9); }
+  .tab-icon { transition: background-color var(--transition-fast), transform var(--transition-fast); }
+  .tabs { overscroll-behavior: contain; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-btn:active,
+  .tab-btn:active .tab-icon { transform: none; }
 }

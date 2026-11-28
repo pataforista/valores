@@ -495,7 +495,32 @@ function initTabs() {
     const tabs = [el.tabValues, el.tabBull, el.tabPath, el.tabLeaves, el.tabExposure, el.tabSos];
     const views = [el.viewValues, el.viewBull, el.viewPath, el.viewLeaves, el.viewExposure, el.viewSos];
 
-    const activateTab = (i, setFocus = false) => {
+    // Navegación más fluida (antes: la vista nueva heredaba la posición de
+    // desplazamiento de la anterior, corrían dos animaciones a la vez con
+    // escala y el botón "atrás" del teléfono cerraba la app).
+    const slugs = tabs.map(t => t?.id.replace("tab-", ""));
+    const scrollMemory = new Map();
+    // La posición la gestiona scrollMemory; el navegador no debe imponer la suya.
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    let current = Math.max(0, tabs.findIndex(t => t?.classList.contains("active")));
+
+    const centerTab = (tab) => {
+        const bar = tab?.parentElement;
+        if (!bar || bar.scrollWidth <= bar.clientWidth) return;
+        // Solo desplaza la barra horizontalmente: scrollIntoView movía también la página.
+        bar.scrollTo({ left: tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2, behavior: "smooth" });
+    };
+
+    const activateTab = (i, { setFocus = false, fromHistory = false } = {}) => {
+        if (i < 0 || i >= tabs.length) return;
+        // Tocar la pestaña activa: subir al inicio de la vista, sin re-animarla.
+        if (i === current && views[i]?.classList.contains("active")) {
+            if (!fromHistory) window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+        }
+        scrollMemory.set(current, window.scrollY);
+        const prev = views[current];
+
         tabs.forEach((t, j) => {
             if (!t) return;
             const selected = j === i;
@@ -503,9 +528,19 @@ function initTabs() {
             t.setAttribute("aria-selected", selected ? "true" : "false");
             t.tabIndex = selected ? 0 : -1;
         });
+        if (prev) gsap.killTweensOf(prev);
         views.forEach((v, j) => v?.classList.toggle("active", j === i));
-        if (setFocus) tabs[i]?.focus();
-        tabs[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        current = i;
+        if (setFocus) tabs[i]?.focus({ preventScroll: true });
+        centerTab(tabs[i]);
+
+        // Cada vista recuerda dónde la dejaste; la primera visita empieza arriba.
+        window.scrollTo({ top: scrollMemory.get(i) ?? 0, behavior: "instant" });
+        document.querySelector("header")?.classList.remove("header-hidden");
+
+        if (!fromHistory && slugs[i]) {
+            history.pushState({ tab: slugs[i] }, "", `#${slugs[i]}`);
+        }
 
         // En SOS la Brújula se retira para no distraer (igual que la galaxia se pausa).
         document.body.classList.toggle("in-sos", views[i]?.id === "view-sos");
@@ -519,17 +554,17 @@ function initTabs() {
             }
         }
 
-        // Premium transition using GSAP
+        // Una sola transición, breve y sin escala (la escala desenfocaba el texto).
         if (views[i]) {
             const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            gsap.fromTo(views[i], 
-                { opacity: 0, y: reduced ? 0 : 16, scale: reduced ? 1 : 0.98 }, 
-                { 
-                    opacity: 1, 
-                    y: 0, 
-                    scale: 1,
-                    duration: reduced ? 0 : 0.35, 
-                    ease: "power3.out",
+            gsap.fromTo(views[i],
+                { opacity: 0, y: reduced ? 0 : 6 },
+                {
+                    opacity: 1,
+                    y: 0,
+                    duration: reduced ? 0 : 0.18,
+                    ease: "power2.out",
+                    clearProps: "opacity,transform",
                     onComplete: () => {
                         if (tabs[i]?.id === "tab-bullseye") refreshChart();
                     }
@@ -537,6 +572,18 @@ function initTabs() {
             );
         }
     };
+
+    // Botón "atrás" / "adelante" del navegador o del teléfono.
+    window.addEventListener("popstate", (e) => {
+        const slug = e.state?.tab || location.hash.slice(1) || slugs[0];
+        const idx = slugs.indexOf(slug);
+        activateTab(idx === -1 ? 0 : idx, { fromHistory: true });
+    });
+
+    // Abrir con #sendero, #sos, etc. lleva directo a esa sección.
+    const initial = slugs.indexOf(location.hash.slice(1));
+    if (initial > 0) activateTab(initial, { fromHistory: true });
+    history.replaceState({ tab: slugs[current] }, "", location.hash || location.pathname + location.search);
 
     tabs.forEach((tab, i) => {
         if (!tab) return;
@@ -549,7 +596,7 @@ function initTabs() {
             else if (e.key === "End") next = tabs.length - 1;
             if (next === null) return;
             e.preventDefault();
-            activateTab(next, true);
+            activateTab(next, { setFocus: true });
         });
     });
 }
