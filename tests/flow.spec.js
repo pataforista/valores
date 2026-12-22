@@ -179,6 +179,20 @@ test.describe('Valores del Valle - Flujo', () => {
     expect((await read(page, 'vv_actions_v1'))[0].value).toBe('Serenidad propia');
   });
 
+  test('los valores renombrados del mazo conservan pasos y exposiciones guardados', async ({ page }) => {
+    const step = { area: 'work', date: '2099-01-01T10:00', done: false, internal: [], external: [] };
+    await open(page, {
+      vv_myValues_v1: [31, 58],
+      vv_actions_v1: [{ ...step, id: 1, title: 'A', value: 'Industria' }, { ...step, id: 2, title: 'B', value: 'Fitness' }],
+      vv_exposure_items_v1: [{ id: 1, value: 'Confianza', situation: 'Pedir ayuda', interference: 40 }],
+      vv_custom_values_v1: [{ id: 1001, name: 'Fitness', def: 'Mi propia versión' }]
+    });
+    await expect(page.locator('#active-list .rank-name')).toHaveText(['Laboriosidad', 'Confiabilidad']);
+    // "Fitness" existe aquí como valor propio: ese nombre es de la persona y se respeta.
+    expect((await read(page, 'vv_actions_v1')).map(a => a.value)).toEqual(['Laboriosidad', 'Fitness']);
+    expect((await read(page, 'vv_exposure_items_v1'))[0].value).toBe('Confiabilidad');
+  });
+
   test('la hoja se ve en menos de un segundo y el texto cabe en ella', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);

@@ -81,6 +81,9 @@ graph TD
 
 ---
 
+### Lista de valores
+El mazo, los candidatos para ampliarlo y los puntos abiertos están en [`VALORES_REVISION.md`](VALORES_REVISION.md).
+
 ### Arte provisional
 Hojas y rama se dibujan con código en `src/art.js`. El arte definitivo por crear está registrado en [`ASSETS_PENDIENTES.md`](ASSETS_PENDIENTES.md).
 
