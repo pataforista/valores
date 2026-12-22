@@ -8,8 +8,9 @@ const leafSvg = (body, shade, vein) => `
   <svg viewBox="0 0 200 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M12 47 C 24 12, 78 2, 124 6 C 158 9, 184 26, 197 45 C 182 68, 152 84, 116 85 C 70 87, 26 80, 12 47 Z" fill="${body}"/>
     <path d="M12 47 C 26 80, 70 87, 116 85 C 152 84, 182 68, 197 45 C 140 50, 70 52, 12 47 Z" fill="${shade}"/>
-    <path d="M0 50 C 6 48, 9 47, 12 47 C 70 52, 140 50, 197 45" stroke="${vein}" stroke-width="2" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    <path d="M48 49 C 58 36, 66 26, 78 17 M88 50 C 98 37, 108 26, 122 18 M130 49 C 140 40, 148 32, 158 26 M56 50 C 66 60, 74 68, 84 75 M98 50 C 108 60, 116 67, 128 73" stroke="${vein}" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.45" vector-effect="non-scaling-stroke"/>
+    <path d="M0 50 C 6 48, 9 47, 14 47" stroke="${vein}" stroke-width="2" fill="none" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <path d="M14 47 C 70 52, 140 50, 197 45" stroke="${vein}" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.28" vector-effect="non-scaling-stroke"/>
+    <path d="M48 49 C 58 36, 66 26, 78 17 M88 50 C 98 37, 108 26, 122 18 M130 49 C 140 40, 148 32, 158 26 M56 50 C 66 60, 74 68, 84 75 M98 50 C 108 60, 116 67, 128 73" stroke="${vein}" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.25" vector-effect="non-scaling-stroke"/>
   </svg>`;
 
 /** ID en ASSETS_PENDIENTES.md: HOJA-01 a HOJA-03. */

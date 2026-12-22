@@ -271,6 +271,137 @@ test.describe('Valores del Valle - Flujo', () => {
     await expect(page.locator('.leaf-item')).toHaveCount(0);
   });
 
+  test('una hoja cruza el arroyo, vuelve y el agua se puede dejar quieta', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0.2; }); // con 0.2 el pensamiento regresa
+    await open(page);
+    await page.click('#tab-leaves');
+    await page.evaluate(() => { window.gsap.globalTimeline.timeScale(12); });
+    await page.fill('#leafInput', 'Todo depende de mí');
+    await page.click('#addLeafBtn');
+    await expect(page.locator('#leafInput')).toHaveValue('');
+    await expect(page.locator('.leaf-item')).toHaveCount(1);
+    await expect(page.locator('.leaf-item')).toHaveCount(0, { timeout: 6000 });
+    // Sin hojas a la vista pero con un regreso en camino, el botón sigue disponible.
+    await expect(page.locator('#streamClearBtn')).toBeEnabled();
+    await expect(page.locator('.leaf-item-return')).toHaveText('Todo depende de mí', { timeout: 9000 });
+    await expect(page.locator('#leafCount')).toHaveText('1 pensamiento soltado · 1 volvió');
+    await page.click('#streamClearBtn');
+    await expect(page.locator('.leaf-item')).toHaveCount(0);
+    await expect(page.locator('#streamClearBtn')).toBeDisabled();
+  });
+
+  test('las hojas no pisan las orillas y un pensamiento largo se lee completo', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await open(page);
+    await page.click('#tab-leaves');
+    const result = await page.evaluate(async () => {
+      window.gsap.globalTimeline.timeScale(6);
+      const long = 'Debería haberlo hecho mejor desde el principio porque siempre termino arruinando las cosas que me importan de verdad hoy';
+      for (const text of ['No', long, 'Algo va a salir mal', long]) {
+        document.getElementById('leafInput').value = text;
+        document.getElementById('addLeafBtn').click();
+      }
+      const box = document.getElementById('leavesContainer');
+      let cut = 0, off = 0;
+      const end = performance.now() + 3000;
+      while (performance.now() < end) {
+        await new Promise(r => requestAnimationFrame(r));
+        const s = box.getBoundingClientRect();
+        for (const leaf of box.children) {
+          const r = leaf.getBoundingClientRect();
+          const t = leaf.querySelector('.leaf-text');
+          if (t.scrollHeight > t.clientHeight + 2) cut++;
+          if (r.top < s.top + 4 || r.bottom > s.bottom - 4) off++;
+        }
+      }
+      return { cut, off };
+    });
+    expect(result).toEqual({ cut: 0, off: 0 });
+  });
+
+  test('la Brújula no comenta una hoja si ya se cambió de ventana', async ({ page }) => {
+    await open(page);
+    await page.click('#tab-leaves');
+    await page.locator('#leafChips .chip').first().click();
+    await page.click('#tab-values');
+    await page.waitForTimeout(1300);
+    await expect(page.locator('#avatarBubble')).not.toHaveClass(/show/);
+    // Al volver, la hoja sigue su camino.
+    await page.click('#tab-leaves');
+    const x = () => page.locator('.leaf-item').evaluate(el => el.getBoundingClientRect().left);
+    const before = await x();
+    await page.waitForTimeout(900);
+    expect(await x()).toBeGreaterThan(before);
+  });
+
+  test('recorrido completo en teléfono: del primer valor a la exposición y SOS', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('pageerror', e => problems.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
+    // Toques reales: si algo tapa un control, el paso falla.
+    page.setDefaultTimeout(6000);
+    await page.goto(URL);
+    for (let i = 0; i < 5; i++) await page.tap('#onboardingNext');
+    await expect(page.locator('#onboardingModal')).toHaveCount(0);
+
+    for (const name of ['Amistad', 'Descanso', 'Coraje']) {
+      await page.fill('#deckSearch', name);
+      await page.locator('#cards-container button', { hasText: 'Agregar' }).first().tap();
+    }
+    await expect(page.locator('#active-list .rank-name')).toHaveText(['Amistad', 'Descanso', 'Coraje']);
+
+    await page.tap('#tab-bullseye');
+    await page.locator('#input-rel').fill('30');
+    await page.tap('#bullseyeSaveBtn');
+    expect((await read(page, 'vv_bullseye_history_v1')).at(-1).rel).toBe(30);
+
+    await page.tap('#tab-leaves');
+    await page.fill('#leafInput', 'No tengo tiempo');
+    await page.tap('#addLeafBtn');
+    await expect(page.locator('.leaf-item')).toHaveCount(1);
+    await page.fill('#hojas-accion', 'Llamar a una amiga');
+    await page.tap('#leavesToPathBtn');
+
+    await expect(page.locator('#view-path')).toBeVisible();
+    await expect(page.locator('#actionDesc')).toHaveValue('Llamar a una amiga');
+    await page.selectOption('#actionValue', { label: 'Amistad' });
+    await page.locator('#dateChips .chip').first().tap();
+    await page.locator('#actionForm button[type="submit"]').tap();
+    await page.tap('#declareCommitment');
+    const saved = await read(page, 'vv_actions_v1');
+    expect(saved).toHaveLength(1);
+    expect(saved[0].value).toBe('Amistad');
+
+    await page.tap('#tab-exposure');
+    if (!await page.locator('#exposureSituation').isVisible()) await page.locator('#exposureFormDetails > summary').tap();
+    await page.selectOption('#exposureValue', { label: 'Coraje' });
+    await page.fill('#exposureSituation', 'Hablar en una junta');
+    await page.locator('#exposureForm button[type="submit"]').tap();
+    await page.locator('#exposureHierarchyList button').filter({ hasText: /practicar/i }).first().tap();
+    await expect(page.locator('#exposureMetaphorScene svg')).toBeVisible();
+    await page.locator('#exposureWillingness').check();
+    await page.tap('#exposureStartBtn');
+    await page.tap('#exposureFinishBtn');
+    await page.tap('#exposureSaveBtn');
+    await expect(page.locator('#exposureLogList li')).toHaveCount(1);
+    expect((await read(page, 'vv_achievements_v1'))).toContain('first_exposure');
+
+    await page.tap('#tab-sos');
+    await page.tap('#breathToggle');
+    await expect(page.locator('#breathPhase')).not.toBeEmpty();
+    await page.tap('#breathToggle');
+
+    // Todo sigue ahí al volver a abrir la app.
+    await page.reload();
+    await expect(page.locator('#active-list .rank-name')).toHaveCount(3);
+    await page.tap('#tab-path');
+    await expect(page.locator('#actionsList')).toContainText('Llamar a una amiga');
+    expect(problems).toEqual([]);
+    await context.close();
+  });
+
   test('la reflexión de Hojas se guarda y su acción pasa al Sendero', async ({ page }) => {
     await open(page, { vv_myValues_v1: [1] });
     await page.click('#tab-leaves');

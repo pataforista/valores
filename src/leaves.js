@@ -192,7 +192,7 @@ function scheduleReturn(text, returnCount) {
 // con tres paradas fijas: cada tramo termina donde le toca al azar, la hoja
 // se desplaza de carril mientras avanza y arrastra con una resistencia
 // propia. Dos hojas nunca describen la misma línea sobre el agua.
-function buildDriftPath(yStart) {
+function buildDriftPath(yStart, lane) {
   const legs = 4 + Math.floor(Math.random() * 3); // 4 a 6 tramos
   const cuts = [];
   for (let i = 1; i < legs; i++) {
@@ -203,7 +203,7 @@ function buildDriftPath(yStart) {
 
   let y = yStart;
   return cuts.map(progress => {
-    y = clamp(y + randBetween(-9, 9), 5, 64);
+    y = clamp(y + randBetween(-9, 9), lane.min, lane.max);
     return {
       progress,
       y,
@@ -245,7 +245,7 @@ function insertCatchPoint(points, catchProgress, yStart) {
 
 // Un remolino: la hoja retrocede un poco antes de que la corriente vuelva a
 // llevársela. No le pasa a todas, y ahí está la gracia.
-function addEddy(points) {
+function addEddy(points, lane) {
   const spots = points
     .map((p, i) => (i > 0 && i < points.length - 1 && !p.catch ? i : -1))
     .filter(i => i !== -1);
@@ -255,12 +255,47 @@ function addEddy(points) {
   const anchor = points[i];
   points.splice(i + 1, 0, {
     progress: Math.max(0.04, anchor.progress - randBetween(0.03, 0.07)),
-    y: clamp(anchor.y + randBetween(-5, 5), 5, 64),
+    y: clamp(anchor.y + randBetween(-5, 5), lane.min, lane.max),
     rotation: -anchor.rotation * 0.6,
     drag: randBetween(1.4, 2.2),
     ease: "sine.inOut"
   });
   return points;
+}
+
+// Franja (% de alto) por la que puede ir una hoja sin subirse a las orillas.
+// Cuenta su alto y lo que crece al inclinarse.
+const BANK_PX = 20;
+function laneFor(leafEl, streamHeight) {
+  const tilt = leafEl.offsetWidth * 0.08;
+  const min = ((BANK_PX + tilt) / streamHeight) * 100;
+  const max = ((streamHeight - BANK_PX - tilt - leafEl.offsetHeight) / streamHeight) * 100;
+  return { min, max: Math.max(min, max) };
+}
+
+/** Hoja quieta (movimiento reducido): de los lugares posibles, el que menos tapa a las demás. */
+function placeStill(leafEl, container, lane) {
+  const w = leafEl.offsetWidth;
+  const h = leafEl.offsetHeight;
+  const others = [...container.children].filter(el => el !== leafEl)
+    .map(el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }));
+  const right = Math.max(4, container.offsetWidth - w - 4);
+  const spots = [];
+  for (let row = 0; row <= 6; row++) {
+    const y = ((lane.min + (lane.max - lane.min) * row / 6) / 100) * container.offsetHeight;
+    [4, (4 + right) / 2, right].forEach(x => spots.push({ x, y, order: Math.random() }));
+  }
+  const covered = ({ x, y }) => others.reduce((sum, o) => sum
+    + Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x))
+    * Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y, o.y)), 0);
+  const [best] = spots.sort((a, b) => covered(a) - covered(b) || a.order - b.order);
+  leafEl.style.left = `${best.x}px`;
+  leafEl.style.top = `${best.y}px`;
+}
+
+/** ¿El arroyo está a la vista? Si no, la Brújula no comenta: interrumpiría otra tarea. */
+function isStreamInView() {
+  return !streamPaused && Boolean(document.getElementById("streamCanvas")?.offsetParent);
 }
 
 function launchLeaf(text, options = {}) {
@@ -273,14 +308,18 @@ function launchLeaf(text, options = {}) {
   const safeText = escapeHTML(text);
   // Carril opuesto al de la hoja anterior: soltar dos seguidas no las encima.
   lastLaneTop = !lastLaneTop;
-  const yPos = lastLaneTop ? randBetween(6, 22) : randBetween(42, 58);
   const leafEl = document.createElement("div");
   leafEl.className = isReturn ? "leaf-item leaf-item-return" : "leaf-item";
-  leafEl.style.top = `${yPos}%`;
   // La hoja crece con el pensamiento, dentro de lo que cabe en un teléfono.
-  leafEl.style.width = `${clamp(108 + text.length * 2.4, 130, 230)}px`;
+  const isLong = text.length > 60;
+  if (isLong) leafEl.classList.add("leaf-item-long");
+  leafEl.style.width = `${clamp(108 + text.length * 2.4, 130, Math.min(isLong ? 270 : 230, container.offsetWidth * 0.82 || 230))}px`;
   leafEl.innerHTML = `<span class="leaf-art" aria-hidden="true">${renderLeafSprite(isReturn)}</span><span class="leaf-text">${safeText}</span>`;
   container.appendChild(leafEl);
+
+  const lane = laneFor(leafEl, container.offsetHeight || 280);
+  const yPos = lastLaneTop ? randBetween(lane.min, lane.min + (lane.max - lane.min) * 0.25) : randBetween(lane.min + (lane.max - lane.min) * 0.75, lane.max);
+  leafEl.style.top = `${yPos}%`;
   if (isReturn) returned++;
   else {
     launched++;
@@ -321,14 +360,14 @@ function launchLeaf(text, options = {}) {
 
   // Con movimiento reducido la hoja no viaja: aparece, se queda y se desvanece.
   if (prefersReducedMotion()) {
-    leafEl.style.left = `${Math.max(4, (cWidth - leafWidth) * Math.random())}px`;
+    placeStill(leafEl, container, lane);
     const id = setTimeout(finish, 9000);
     activeLeaves.set(leafEl, { pause() {}, resume() {}, setSpeed() {}, kill: () => clearTimeout(id) });
     updateLeafCount();
     return;
   }
 
-  let points = buildDriftPath(yPos);
+  let points = buildDriftPath(yPos, lane);
 
   // Solo puede engancharse en una rama cuya franja vertical coincide con la
   // altura a la que la hoja pasa por debajo de ella, no con la altura en la
@@ -349,7 +388,7 @@ function launchLeaf(text, options = {}) {
     points = insertCatchPoint(points, (xForPercent(branch.xPercent) - startX) / trackLength, yPos);
   }
   if (Math.random() < 0.35) {
-    points = addEddy(points);
+    points = addEddy(points, lane);
   }
 
   // Cada tramo dura según lo que recorre y la resistencia que le tocó; el
@@ -426,7 +465,8 @@ function launchLeaf(text, options = {}) {
   if (!isReturn || Math.random() < 0.5) {
     const quote = pickQuote(isReturn ? returnQuotes : launchQuotes);
     setTimeout(() => {
-      CompassAvatar.speak(quote, "neutral");
+      const isWriting = document.activeElement?.id.startsWith("hojas-");
+      if (isStreamInView() && !isWriting) CompassAvatar.speak(quote, "neutral");
     }, isReturn ? 600 : 1000);
   }
 }
@@ -455,10 +495,10 @@ const lastQuoteIndex = new Map();
 function pickQuote(pool) {
   if (pool.length <= 1) return pool[0];
   const last = lastQuoteIndex.get(pool);
-  let index;
-  do {
-    index = Math.floor(Math.random() * pool.length);
-  } while (index === last);
+  // Se sortea entre las demás: nunca toca la última y no hace falta repetir el sorteo.
+  const index = last === undefined
+    ? Math.floor(Math.random() * pool.length)
+    : (last + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
   lastQuoteIndex.set(pool, index);
   return pool[index];
 }

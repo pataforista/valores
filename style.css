@@ -3386,6 +3386,10 @@ body.dark-theme .tabs {
   height: 100%;
 }
 
+/* Pensamientos largos: letra algo menor y más líneas, para leerlos completos. */
+.leaf-item-long { font-size: 0.76rem; padding: 12px 34px 12px 32px; }
+.leaf-item-long .leaf-text { -webkit-line-clamp: 6; }
+
 .leaf-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
