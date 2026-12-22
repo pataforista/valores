@@ -1,8 +1,11 @@
 "use strict";
 
-import { escapeHTML, LS, safeJSONParse, toast } from "./utils.js";
+import { escapeHTML, LS, safeJSONParse, toast, prefersReducedMotion } from "./utils.js";
 import { SoundFX, isSoundEnabled } from "./audio.js";
 import { CompassAvatar } from "./avatar.js";
+import { renderLeafSprite, renderBranchSprite } from "./art.js";
+import { prefillAction } from "./ui_path.js";
+import { renderIcon } from "./icons.js";
 
 // Ramas fijas del arroyo, cada una con la franja vertical (% de alto) que
 // alcanza a tocar desde su borde. Sirven para el detalle clásico del
@@ -10,21 +13,9 @@ import { CompassAvatar } from "./avatar.js";
 // rama antes de soltarse solo y seguir flotando; no se fuerza a que avance.
 const STREAM_BRANCHES = [
   { xPercent: 22, side: "top", reachMax: 34 },
-  { xPercent: 52, side: "bottom", reachMin: 66 },
+  { xPercent: 52, side: "bottom", reachMin: 52 },
   { xPercent: 80, side: "top", reachMax: 30 }
 ];
-
-// Tronquito con un par de ramitas, dibujado con dos trazos superpuestos
-// (uno oscuro debajo, uno claro encima) para sugerir el volumen de la
-// madera en vez de una forma sólida y redondeada.
-const BRANCH_SVG = `
-  <svg viewBox="0 0 90 26" xmlns="http://www.w3.org/2000/svg">
-    <path d="M2 8 C 18 4, 34 14, 50 9 C 64 5, 76 10, 88 7" stroke="#5c3a21" stroke-width="7" stroke-linecap="round" fill="none"/>
-    <path d="M2 8 C 18 4, 34 14, 50 9 C 64 5, 76 10, 88 7" stroke="#8b5e34" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-    <path d="M30 10 L 24 20" stroke="#5c3a21" stroke-width="4" stroke-linecap="round" fill="none"/>
-    <path d="M58 8 L 64 1" stroke="#5c3a21" stroke-width="4" stroke-linecap="round" fill="none"/>
-  </svg>
-`;
 
 function renderStreamBranches(streamEl) {
   if (!streamEl || streamEl.querySelector(".stream-branch")) return;
@@ -32,7 +23,7 @@ function renderStreamBranches(streamEl) {
     const branch = document.createElement("div");
     branch.className = `stream-branch stream-branch-${b.side}`;
     branch.style.left = `${b.xPercent}%`;
-    branch.innerHTML = BRANCH_SVG;
+    branch.innerHTML = renderBranchSprite();
     branch.setAttribute("aria-hidden", "true");
     streamEl.appendChild(branch);
   });
@@ -66,7 +57,8 @@ export function initLeavesModule() {
     handleLaunchLeaf();
   });
 
-  // Clinical Grounding Persistence
+  initStreamControls();
+  initLeafChips();
   initGroundingFields();
 }
 
@@ -74,14 +66,15 @@ function handleLaunchLeaf() {
   const leafInput = document.getElementById("leafInput");
   const text = (leafInput?.value || "").trim();
   if (!text) {
-    toast("Escribe un pensamiento para colocarlo en la hoja");
+    toast("Escribe un pensamiento para ponerlo en la hoja");
+    leafInput?.focus();
     return;
   }
 
   // Limitar hojas manuales: si ya hay el máximo visible, no permitir más
   const container = document.getElementById("leavesContainer");
   if (container && container.childElementCount >= MAX_LEAVES_ON_STREAM) {
-    toast(`Máximo ${MAX_LEAVES_ON_STREAM} hojas en el arroyo`);
+    toast("El arroyo está lleno. Mira pasar estas hojas primero.");
     return;
   }
 
@@ -105,11 +98,84 @@ const randBetween = (min, max) => min + Math.random() * (max - min);
 // reconozca el mismo "empujón" repetido en todas las hojas.
 const DRIFT_EASES = ["sine.inOut", "sine.out", "power1.inOut", "power1.out", "none"];
 
+// Estado de la sesión: hojas en movimiento, regresos en espera y corriente.
+const activeLeaves = new Map(); // elemento -> { pause, resume, setSpeed, kill }
+const pendingReturns = new Set();
+let slowCurrent = false;
+let streamPaused = false;
+let launched = 0;
+let returned = 0;
+let lastLaneTop = false;
+
+const COMMON_THOUGHTS = ["No soy suficiente", "Algo va a salir mal", "Debería haberlo hecho mejor", "¿Qué van a pensar de mí?"];
+
+function initLeafChips() {
+  const wrap = document.getElementById("leafChips");
+  if (!wrap) return;
+  COMMON_THOUGHTS.forEach(text => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = text;
+    chip.addEventListener("click", () => {
+      const container = document.getElementById("leavesContainer");
+      if (container && container.childElementCount >= MAX_LEAVES_ON_STREAM) {
+        toast("El arroyo está lleno. Mira pasar estas hojas primero.");
+        return;
+      }
+      launchLeaf(text);
+    });
+    wrap.appendChild(chip);
+  });
+}
+
+function initStreamControls() {
+  const speedBtn = document.getElementById("streamSpeedBtn");
+  speedBtn?.addEventListener("click", () => {
+    slowCurrent = !slowCurrent;
+    speedBtn.setAttribute("aria-pressed", String(slowCurrent));
+    activeLeaves.forEach(leaf => leaf.setSpeed(slowCurrent ? 0.55 : 1));
+  });
+  document.getElementById("streamClearBtn")?.addEventListener("click", clearStream);
+
+  // Fuera de la vista el arroyo se detiene: al volver, las hojas siguen donde estaban.
+  const stream = document.getElementById("streamCanvas");
+  if (stream && typeof IntersectionObserver !== "undefined") {
+    new IntersectionObserver(([entry]) => {
+      streamPaused = !entry.isIntersecting;
+      activeLeaves.forEach(leaf => streamPaused ? leaf.pause() : leaf.resume());
+    }).observe(stream);
+  }
+}
+
+function clearStream() {
+  pendingReturns.forEach(clearTimeout);
+  pendingReturns.clear();
+  activeLeaves.forEach((leaf, el) => {
+    leaf.kill();
+    gsap.to(el, { opacity: 0, duration: prefersReducedMotion() ? 0 : 0.5, onComplete: () => el.remove() });
+  });
+  activeLeaves.clear();
+  updateLeafCount();
+}
+
+function updateLeafCount() {
+  const label = document.getElementById("leafCount");
+  const clearBtn = document.getElementById("streamClearBtn");
+  if (clearBtn) clearBtn.disabled = activeLeaves.size === 0 && pendingReturns.size === 0;
+  if (!label) return;
+  if (launched === 0) { label.textContent = "Ninguna hoja en el agua."; return; }
+  const back = returned === 0 ? "" : ` · ${returned} ${returned === 1 ? "volvió" : "volvieron"}`;
+  label.textContent = `${launched} ${launched === 1 ? "pensamiento soltado" : "pensamientos soltados"}${back}`;
+}
+
 function scheduleReturn(text, returnCount) {
   const chance = RETURN_CHANCE[returnCount];
   if (chance === undefined || Math.random() >= chance) return;
 
-  setTimeout(() => {
+  const id = setTimeout(() => {
+    pendingReturns.delete(id);
+    updateLeafCount();
     const container = document.getElementById("leavesContainer");
     // Si la pestaña Hojas no está a la vista, el regreso se descarta: animar
     // sobre un contenedor de 0x0 produce trayectorias absurdas y hojas
@@ -118,6 +184,8 @@ function scheduleReturn(text, returnCount) {
     if (container.childElementCount >= MAX_LEAVES_ON_STREAM) return;
     launchLeaf(text, { returnCount: returnCount + 1 });
   }, randBetween(RETURN_DELAY_MS[0], RETURN_DELAY_MS[1]));
+  pendingReturns.add(id);
+  updateLeafCount();
 }
 
 // El recorrido se arma como una serie de puntos sueltos, no como una recta
@@ -135,11 +203,11 @@ function buildDriftPath(yStart) {
 
   let y = yStart;
   return cuts.map(progress => {
-    y = clamp(y + randBetween(-9, 9), 8, 84);
+    y = clamp(y + randBetween(-9, 9), 5, 64);
     return {
       progress,
       y,
-      rotation: randBetween(-16, 16),
+      rotation: randBetween(-10, 10),
       drag: randBetween(0.55, 1.6),
       ease: DRIFT_EASES[Math.floor(Math.random() * DRIFT_EASES.length)]
     };
@@ -187,7 +255,7 @@ function addEddy(points) {
   const anchor = points[i];
   points.splice(i + 1, 0, {
     progress: Math.max(0.04, anchor.progress - randBetween(0.03, 0.07)),
-    y: clamp(anchor.y + randBetween(-5, 5), 8, 84),
+    y: clamp(anchor.y + randBetween(-5, 5), 5, 64),
     rotation: -anchor.rotation * 0.6,
     drag: randBetween(1.4, 2.2),
     ease: "sine.inOut"
@@ -195,7 +263,7 @@ function addEddy(points) {
   return points;
 }
 
-export function launchLeaf(text, options = {}) {
+function launchLeaf(text, options = {}) {
   const container = document.getElementById("leavesContainer");
   if (!container) return;
 
@@ -203,13 +271,22 @@ export function launchLeaf(text, options = {}) {
   const isReturn = returnCount > 0;
 
   const safeText = escapeHTML(text);
-  const yPos = randBetween(12, 76);
+  // Carril opuesto al de la hoja anterior: soltar dos seguidas no las encima.
+  lastLaneTop = !lastLaneTop;
+  const yPos = lastLaneTop ? randBetween(6, 22) : randBetween(42, 58);
   const leafEl = document.createElement("div");
   leafEl.className = isReturn ? "leaf-item leaf-item-return" : "leaf-item";
   leafEl.style.top = `${yPos}%`;
-  leafEl.innerHTML = `<span class="leaf-icon" aria-hidden="true">◌</span> <span class="leaf-text">${safeText}</span>` +
-    (isReturn ? " <span class=\"leaf-return-mark\" aria-label=\"Este pensamiento volvió\" title=\"Este pensamiento volvió\">↺</span>" : "");
+  // La hoja crece con el pensamiento, dentro de lo que cabe en un teléfono.
+  leafEl.style.width = `${clamp(108 + text.length * 2.4, 130, 230)}px`;
+  leafEl.innerHTML = `<span class="leaf-art" aria-hidden="true">${renderLeafSprite(isReturn)}</span><span class="leaf-text">${safeText}</span>`;
   container.appendChild(leafEl);
+  if (isReturn) returned++;
+  else {
+    launched++;
+    // En teléfono los ejemplos quedan lejos del agua: traerla a la vista.
+    document.getElementById("streamCanvas")?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }
 
   // La hoja que regresa llega sola, sin que nadie pulse nada: un clic ahí
   // sonaría a error del sistema y no a pensamiento que vuelve.
@@ -217,11 +294,13 @@ export function launchLeaf(text, options = {}) {
 
   const cWidth = container.offsetWidth || window.innerWidth || 600;
   const cHeight = container.offsetHeight || 250;
-  const startX = -220; // Coincide con el `left: -220px` fijo del CSS del `.leaf-item`
-  const targetX = cWidth + 280;
+  // Entra asomándose por la orilla: se ve desde el primer instante.
+  const leafWidth = leafEl.offsetWidth || 180;
+  const startX = -leafWidth * 0.55;
+  const targetX = cWidth + leafWidth * 0.4;
   const trackLength = targetX - startX;
-  const totalDuration = randBetween(11, 20);
-  const startRotation = randBetween(-14, 14);
+  const totalDuration = randBetween(14, 22);
+  const startRotation = randBetween(-9, 9);
 
   const xAt = (progress) => startX + trackLength * progress;
   // `top` ya fija el carril inicial en %, así que la deriva vertical se anima
@@ -229,9 +308,25 @@ export function launchLeaf(text, options = {}) {
   const yAt = (yPercent) => ((yPercent - yPos) / 100) * cHeight;
 
   // Convierte un punto visual del arroyo (0-100% del ancho) en la coordenada
-  // `x` que anima la hoja, que se mide como desplazamiento respecto al
-  // `left: -220px` fijo del CSS (por eso el +220).
-  const xForPercent = (percent) => (percent / 100) * cWidth + 220;
+  // `x` con la que el centro de la hoja queda bajo ese punto.
+  const xForPercent = (percent) => (percent / 100) * cWidth - leafWidth / 2;
+
+  const finish = () => {
+    activeLeaves.delete(leafEl);
+    gsap.killTweensOf(leafEl);
+    leafEl.remove();
+    updateLeafCount();
+    scheduleReturn(text, returnCount);
+  };
+
+  // Con movimiento reducido la hoja no viaja: aparece, se queda y se desvanece.
+  if (prefersReducedMotion()) {
+    leafEl.style.left = `${Math.max(4, (cWidth - leafWidth) * Math.random())}px`;
+    const id = setTimeout(finish, 9000);
+    activeLeaves.set(leafEl, { pause() {}, resume() {}, setSpeed() {}, kill: () => clearTimeout(id) });
+    updateLeafCount();
+    return;
+  }
 
   let points = buildDriftPath(yPos);
 
@@ -270,90 +365,61 @@ export function launchLeaf(text, options = {}) {
   const durations = weights.map(w => totalDuration * (w / totalWeight));
   const pauseDuration = branch ? randBetween(1.6, 3.8) : 0;
 
-  const bobAmplitude = randBetween(18, 42); // % de la altura de la propia hoja
-  const bobDuration = randBetween(0.9, 2.1);
+  const bobAmplitude = randBetween(6, 14); // % de la altura de la propia hoja
+  const bobDuration = randBetween(1.4, 2.6);
 
-  if (window.gsap) {
-    gsap.set(leafEl, {
-      x: startX,
-      y: 0,
-      yPercent: -bobAmplitude / 2,
-      rotation: startRotation,
-      scale: randBetween(0.92, 1.06)
+  gsap.set(leafEl, {
+    x: startX,
+    y: 0,
+    yPercent: -bobAmplitude / 2,
+    rotation: startRotation,
+    scale: randBetween(0.94, 1.04)
+  });
+  gsap.fromTo(leafEl, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power1.out" });
+
+  // Cabeceo vertical corto e independiente del avance: se anima en
+  // `yPercent` para no pelearse con la deriva de carril, que usa `y`.
+  const bob = gsap.to(leafEl, {
+    yPercent: bobAmplitude / 2,
+    duration: bobDuration,
+    ease: "sine.inOut",
+    repeat: -1,
+    yoyo: true
+  });
+
+  const tl = gsap.timeline({ onComplete: finish });
+  points.forEach((point, i) => {
+    tl.to(leafEl, {
+      x: xAt(point.progress),
+      y: yAt(point.y),
+      rotation: point.rotation,
+      duration: durations[i],
+      // La entrada arranca con impulso para que soltar la hoja se sienta inmediato.
+      ease: i === 0 ? "sine.out" : point.ease
     });
-
-    // Cabeceo vertical corto e independiente del avance: se anima en
-    // `yPercent` para no pelearse con la deriva de carril, que usa `y`.
-    gsap.to(leafEl, {
-      yPercent: bobAmplitude / 2,
-      duration: bobDuration,
-      ease: "sine.inOut",
-      repeat: -1,
-      yoyo: true,
-      delay: Math.random()
-    });
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        gsap.killTweensOf(leafEl);
-        leafEl.remove();
-        scheduleReturn(text, returnCount);
-      }
-    });
-
-    points.forEach((point, i) => {
+    if (point.catch) {
+      // Forcejeo leve sin avanzar: la corriente empuja la hoja contra la
+      // rama un momento antes de que se suelte sola.
       tl.to(leafEl, {
-        x: xAt(point.progress),
-        y: yAt(point.y),
-        rotation: point.rotation,
-        duration: durations[i],
-        ease: point.ease
+        rotation: `+=${randBetween(4, 8)}`,
+        duration: pauseDuration / 2,
+        ease: "sine.inOut",
+        yoyo: true,
+        repeat: 1
       });
-      if (point.catch) {
-        // Forcejeo leve sin avanzar: la corriente empuja la hoja contra la
-        // rama un momento antes de que se suelte sola.
-        tl.to(leafEl, {
-          rotation: `+=${randBetween(5, 11)}`,
-          duration: pauseDuration / 2,
-          ease: "sine.inOut",
-          yoyo: true,
-          repeat: 1
-        });
-      }
+    }
+  });
+  if (typeof tl.timeScale === "function") {
+    tl.timeScale(slowCurrent ? 0.55 : 1);
+    if (streamPaused) { tl.pause(); bob.pause(); }
+    activeLeaves.set(leafEl, {
+      pause: () => { tl.pause(); bob.pause(); },
+      resume: () => { tl.resume(); bob.resume(); },
+      setSpeed: (rate) => tl.timeScale(rate),
+      kill: () => { tl.kill(); bob.kill(); }
     });
-  } else {
-    // Web Animations API fallback: los mismos puntos traducidos a keyframes
-    // con offsets, para conservar el recorrido irregular sin GSAP.
-    const totalSeconds = totalDuration + pauseDuration;
-    const keyframes = [{ transform: `translate(${startX}px, 0px) rotate(${startRotation}deg)`, offset: 0 }];
-    let elapsed = 0;
-
-    points.forEach((point, i) => {
-      elapsed += durations[i];
-      const transform = `translate(${xAt(point.progress)}px, ${yAt(point.y)}px)`;
-      keyframes.push({
-        transform: `${transform} rotate(${point.rotation}deg)`,
-        offset: clamp(elapsed / totalSeconds, 0, 1)
-      });
-      if (point.catch) {
-        elapsed += pauseDuration;
-        keyframes.push({
-          transform: `${transform} rotate(${point.rotation + 7}deg)`,
-          offset: clamp(elapsed / totalSeconds, 0, 1)
-        });
-      }
-    });
-
-    const anim = leafEl.animate(keyframes, {
-      duration: totalSeconds * 1000,
-      easing: "ease-in-out",
-      fill: "forwards"
-    });
-    anim.onfinish = () => {
-      leafEl.remove();
-      scheduleReturn(text, returnCount);
-    };
   }
+  updateLeafCount();
 
   // El avatar no comenta cada regreso: si hablara siempre, la práctica se
   // volvería una conversación y no una observación.
@@ -397,22 +463,83 @@ function pickQuote(pool) {
   return pool[index];
 }
 
+const GROUNDING_FIELDS = ["contexto", "aprendizaje", "accion"];
+const groundingInput = (field) => document.getElementById(`hojas-${field}`);
+
 function initGroundingFields() {
   const saved = safeJSONParse(localStorage.getItem(LS.leavesGrounding), {});
-  const fields = ["contexto", "aprendizaje", "accion"];
 
-  fields.forEach(field => {
-    const inputEl = document.getElementById(`hojas-${field}`);
+  GROUNDING_FIELDS.forEach(field => {
+    const inputEl = groundingInput(field);
     if (!inputEl) return;
-
-    if (saved[field]) {
-      inputEl.value = saved[field];
-    }
-
+    if (saved[field]) inputEl.value = saved[field];
     inputEl.addEventListener("input", () => {
       saved[field] = inputEl.value;
       localStorage.setItem(LS.leavesGrounding, JSON.stringify(saved));
     });
+  });
+
+  document.getElementById("leavesSaveBtn")?.addEventListener("click", () => {
+    const entry = { id: Date.now(), date: new Date().toISOString() };
+    GROUNDING_FIELDS.forEach(f => { entry[f] = groundingInput(f).value.trim(); });
+    if (!GROUNDING_FIELDS.some(f => entry[f])) {
+      toast("Escribe al menos una respuesta");
+      groundingInput("contexto").focus();
+      return;
+    }
+    saveReflections([...readReflections(), entry]);
+    GROUNDING_FIELDS.forEach(f => { groundingInput(f).value = ""; delete saved[f]; });
+    localStorage.removeItem(LS.leavesGrounding);
+    toast("Reflexión guardada");
+    if (isSoundEnabled()) SoundFX.approval();
+  });
+
+  document.getElementById("leavesToPathBtn")?.addEventListener("click", () => {
+    const text = groundingInput("accion").value.trim();
+    if (!text) {
+      toast("Escribe primero qué puedes hacer");
+      groundingInput("accion").focus();
+      return;
+    }
+    prefillAction(text);
+  });
+
+  renderReflections();
+}
+
+function readReflections() {
+  return safeJSONParse(localStorage.getItem(LS.leavesLog), []);
+}
+
+function saveReflections(list) {
+  localStorage.setItem(LS.leavesLog, JSON.stringify(list));
+  renderReflections();
+}
+
+function renderReflections() {
+  const details = document.getElementById("leavesLogDetails");
+  const listEl = document.getElementById("leavesLogList");
+  if (!details || !listEl) return;
+  const entries = readReflections();
+  details.hidden = entries.length === 0;
+  document.getElementById("leavesLogSummary").textContent = `Reflexiones guardadas (${entries.length})`;
+  listEl.innerHTML = "";
+  [...entries].reverse().forEach(entry => {
+    const li = document.createElement("li");
+    li.className = "action-item";
+    const date = new Date(entry.date).toLocaleDateString("es-MX", { day: "2-digit", month: "short" });
+    const line = (label, text) => text ? `<br>${label}: ${escapeHTML(text)}` : "";
+    li.innerHTML = `
+      <div class="path-item-body">
+        <strong>${escapeHTML(date)}</strong>
+        <p class="hint">${[line("Situación", entry.contexto), line("Noté", entry.aprendizaje), line("Puedo", entry.accion)].join("").replace("<br>", "")}</p>
+      </div>
+      <button class="mini-btn" type="button" title="Eliminar reflexión" aria-label="Eliminar reflexión">${renderIcon("trash", { size: 14 })}</button>`;
+    li.querySelector("button").addEventListener("click", () => {
+      saveReflections(entries.filter(e => e.id !== entry.id));
+      toast("Reflexión eliminada", { actionLabel: "Deshacer", onAction: () => saveReflections(entries) });
+    });
+    listEl.appendChild(li);
   });
 }
 
@@ -433,12 +560,11 @@ function initWaterCanvas() {
 
   const rand = (min, max) => min + Math.random() * (max - min);
 
-  // Cada capa de onda tiene su propia amplitud, frecuencia, velocidad y
-  // dirección: al combinarlas se rompe cualquier apariencia de repetición.
+  // Cada capa de onda tiene su propia amplitud, frecuencia y velocidad: al combinarlas se rompe cualquier apariencia de repetición.
   const waveLayers = Array.from({ length: 4 }, (_, i) => ({
     amplitude: rand(9, 22),
     frequency: rand(0.006, 0.018),
-    speed: rand(0.2, 0.5) * (i % 2 === 0 ? 1 : -1),
+    speed: -rand(0.35, 0.8), // negativo: la onda avanza a favor de las hojas
     phase: rand(0, Math.PI * 2),
     baseY: 0.22 + i * 0.2 + rand(-0.05, 0.05),
     hue: ["#7dd3fc", "#38bdf8", "#bae6fd", "#e0f2fe"][i % 4],
@@ -453,7 +579,7 @@ function initWaterCanvas() {
     radius: rand(30, 70),
     phase: rand(0, Math.PI * 2),
     pulseSpeed: rand(0.3, 0.7),
-    driftX: rand(-0.01, 0.01),
+    driftX: rand(0.008, 0.022),
     driftY: rand(-0.004, 0.004)
   }));
 
@@ -465,7 +591,16 @@ function initWaterCanvas() {
     size: rand(1.2, 3.2),
     phase: rand(0, Math.PI * 2),
     blinkSpeed: rand(0.6, 1.8),
-    drift: rand(0.005, 0.014)
+    drift: rand(0.012, 0.03)
+  }));
+
+  // Hilos de corriente: trazos finos que viajan con el agua y dan dirección.
+  const streaks = Array.from({ length: 9 }, () => ({
+    x: Math.random(),
+    y: rand(0.1, 0.92),
+    length: rand(40, 110),
+    speed: rand(0.03, 0.07),
+    phase: rand(0, Math.PI * 2)
   }));
 
   function resize() {
@@ -489,7 +624,7 @@ function initWaterCanvas() {
     ctx.clearRect(0, 0, width, height);
 
     // Ondas: bandas translúcidas superpuestas que fluyen a distinta
-    // velocidad y dirección, creando profundidad en vez de un patrón plano.
+    // velocidad, creando profundidad en vez de un patrón plano.
     waveLayers.forEach(layer => {
       ctx.beginPath();
       ctx.moveTo(0, height);
@@ -525,17 +660,26 @@ function initWaterCanvas() {
     });
     ctx.restore();
 
+    ctx.lineCap = "round";
+    ctx.lineWidth = 1.5;
+    streaks.forEach(s => {
+      const x = ((s.x + t * s.speed) % 1.3) * width - width * 0.15;
+      const y = s.y * height + Math.sin(t * 0.6 + s.phase) * 4;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.18 + Math.sin(t * 0.5 + s.phase) * 0.1).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + s.length / 2, y + Math.sin(t + s.phase) * 5, x + s.length, y);
+      ctx.stroke();
+    });
+
     // Destellos: puntos de brillo pequeños con parpadeo propio.
     sparkles.forEach(s => {
       const twinkle = 0.2 + (Math.sin(t * s.blinkSpeed + s.phase) + 1) / 2 * 0.65;
       const x = ((s.x + t * s.drift) % 1.04) * width;
       ctx.beginPath();
-      ctx.shadowColor = "rgba(255, 255, 255, 0.8)";
-      ctx.shadowBlur = 6;
       ctx.arc(x, s.y * height, s.size, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(255, 255, 255, ${twinkle.toFixed(3)})`;
       ctx.fill();
-      ctx.shadowBlur = 0;
     });
   }
 

@@ -1,11 +1,10 @@
 "use strict";
 
 import { getActiveValues } from "./values.js";
-import { LS, safeJSONParse, toast, escapeHTML, showConfirmModal } from "./utils.js";
+import { LS, safeJSONParse, toast, escapeHTML, showConfirmModal, showPromptModal, prefersReducedMotion, goToTab } from "./utils.js";
 import { SoundFX, isSoundEnabled } from "./audio.js";
 import { CompassAvatar } from "./avatar.js";
 import { updateExposureAchievements } from "./achievements.js";
-import { notifySaved } from "./offlineIndicator.js";
 import { renderIcon } from "./icons.js";
 
 // Las metáforas se mantienen deliberadamente vívidas pero sin imágenes de
@@ -69,6 +68,7 @@ function migrateLogEntries(entries) {
 }
 
 let currentItem = null;
+let listRendered = false;
 let startTime = null;
 let elapsedTimerId = null;
 let reminderTimerId = null;
@@ -140,11 +140,12 @@ export function initExposureModule() {
         const interferenceVal = Number(interferenceInput.value);
 
         if (!value) {
-            toast("Selecciona un valor priorizado");
+            toast("Primero elige al menos un valor");
             return;
         }
         if (!situation) {
-            toast("Describe la situación evitada");
+            toast("Escribe qué situación evitas");
+            document.getElementById("exposureSituation").focus();
             return;
         }
 
@@ -162,8 +163,8 @@ export function initExposureModule() {
         interferenceInput.dispatchEvent(new Event("input"));
 
         renderHierarchyList();
-        toast("Agregado a tu jerarquía");
-        notifySaved("Jerarquía actualizada");
+        toast("Un escalón más en tu escalera");
+        document.getElementById("exposureSituation").focus({ preventScroll: true });
     });
 
     const metaphorSelect = document.getElementById("exposureMetaphorSelect");
@@ -177,14 +178,24 @@ export function initExposureModule() {
 
     document.getElementById("exposureGoToBreathing")?.addEventListener("click", (e) => {
         e.preventDefault();
-        document.getElementById("tab-sos")?.click();
+        goToTab("sos");
+        document.getElementById("breathToggle")?.scrollIntoView({ block: "center" });
+        toast("Tu práctica te espera en Miedos");
     });
 
     document.getElementById("exposureStartBtn")?.addEventListener("click", beginExposure);
     document.getElementById("exposureFinishBtn")?.addEventListener("click", finishDuringStage);
     document.getElementById("exposureSaveBtn")?.addEventListener("click", saveExposureLog);
+    document.getElementById("exposureGoToValues")?.addEventListener("click", () => goToTab("values"));
     document.getElementById("exposureCancelBtn1")?.addEventListener("click", cancelPractice);
-    document.getElementById("exposureCancelBtn2")?.addEventListener("click", cancelPractice);
+    document.getElementById("exposureCancelBtn2")?.addEventListener("click", async () => {
+        const ok = await showConfirmModal(
+            "¿Dejarlo por ahora?",
+            "Retirarte también es información. Si eliges «Terminar exposición» puedes registrar hasta dónde llegaste; si sales, no se guarda nada.",
+            { okText: "Salir sin guardar", cancelText: "Seguir aquí" }
+        );
+        if (ok) cancelPractice();
+    });
     document.getElementById("exposureNextStepBtn")?.addEventListener("click", () => {
         const suggested = getSuggestedItem();
         if (suggested) startPractice(suggested);
@@ -203,13 +214,9 @@ export function renderExposureValueOptions() {
     if (!select) return;
     select.innerHTML = "";
     const values = getActiveValues();
-    if (values.length === 0) {
-        const opt = document.createElement("option");
-        opt.value = "";
-        opt.textContent = "Primero elige valores en la pestaña Valores";
-        select.appendChild(opt);
-        return;
-    }
+    select.hidden = values.length === 0;
+    const goBtn = document.getElementById("exposureGoToValues");
+    if (goBtn) goBtn.hidden = values.length > 0;
     values.forEach(v => {
         const opt = document.createElement("option");
         opt.value = v.name;
@@ -253,6 +260,10 @@ function renderHierarchyList() {
     list.innerHTML = "";
 
     renderNextStepBanner();
+    // Con la escalera ya armada, el formulario se pliega para dejar la lista a la vista.
+    const details = document.getElementById("exposureFormDetails");
+    if (details && !listRendered) details.open = hierarchyItems.length === 0;
+    listRendered = true;
 
     const suggested = getSuggestedItem();
     const sorted = hierarchyItems
@@ -261,8 +272,8 @@ function renderHierarchyList() {
 
     if (sorted.length === 0) {
         const li = document.createElement("li");
-        li.className = "hint";
-        li.textContent = "Todavía no agregaste ninguna situación. Empieza por una que te aleje poco de tu valor.";
+        li.className = "empty-state-item";
+        li.textContent = "Aún no hay escalones. Empieza por algo que evitas y que te aleja solo un poco de lo que te importa.";
         list.appendChild(li);
         return;
     }
@@ -277,25 +288,38 @@ function renderHierarchyList() {
             : `<span class="score-badge">${current}/100</span>`;
         const tag = isMastered
             ? "<span class=\"mastered-tag\">Completada</span>"
-            : (suggested?.id === item.id ? "<span class=\"mastered-tag\" style=\"color:var(--primary)\">Próximo paso</span>" : "");
+            : (suggested?.id === item.id ? "<span class=\"mastered-tag next-tag\">Próximo paso</span>" : "");
         li.innerHTML = `
-            <div style="flex:1">
+            <div class="path-item-body">
                 <strong>${escapeHTML(item.situation)}</strong> ${tag}
-                <p class="hint">${escapeHTML(item.value)} · interferencia con el valor ${scoreText}</p>
+                <p class="hint">Hacia ${escapeHTML(item.value)} · te bloquea ${scoreText}</p>
+                <div class="step-meter" aria-hidden="true"><span style="width:${Number(current)}%"></span></div>
             </div>
             <button class="btn btn-sm primary practice-btn" type="button">Practicar</button>
+            <button class="mini-btn edit-item" type="button" title="Editar situación" aria-label="Editar situación">${renderIcon("edit", { size: 14 })}</button>
             <button class="mini-btn remove-item" title="Eliminar de la jerarquía" aria-label="Eliminar de la jerarquía">${renderIcon("trash", { size: 14 })}</button>
         `;
         li.querySelector(".practice-btn").addEventListener("click", () => startPractice(item));
-        li.querySelector(".remove-item").addEventListener("click", async () => {
-            const ok = await showConfirmModal("¿Eliminar situación?", "¿Seguro que deseas quitar esta situación de tu jerarquía?");
-            if (!ok) return;
+        li.querySelector(".edit-item").addEventListener("click", async () => {
+            const text = await showPromptModal("Editar situación", item.situation, { okText: "Guardar" });
+            if (!text) return;
+            item.situation = text;
+            saveHierarchy();
+        });
+        li.querySelector(".remove-item").addEventListener("click", () => {
+            const before = hierarchyItems;
             hierarchyItems = hierarchyItems.filter(i => i.id !== item.id);
-            localStorage.setItem(LS.exposureItems, JSON.stringify(hierarchyItems));
-            renderHierarchyList();
+            if (currentItem?.id === item.id) cancelPractice();
+            saveHierarchy();
+            toast("Situación quitada", { actionLabel: "Deshacer", onAction: () => { hierarchyItems = before; saveHierarchy(); } });
         });
         list.appendChild(li);
     });
+}
+
+function saveHierarchy() {
+    localStorage.setItem(LS.exposureItems, JSON.stringify(hierarchyItems));
+    renderHierarchyList();
 }
 
 function renderNextStepBanner() {
@@ -308,7 +332,7 @@ function renderNextStepBanner() {
         return;
     }
     banner.hidden = false;
-    document.getElementById("exposureNextStepText").textContent = `${suggested.situation} — hacia tu valor de ${suggested.value}`;
+    document.getElementById("exposureNextStepText").textContent = `${suggested.situation}, hacia tu valor de ${suggested.value}`;
 }
 
 function renderLogList() {
@@ -318,8 +342,8 @@ function renderLogList() {
 
     if (logEntries.length === 0) {
         const li = document.createElement("li");
-        li.className = "hint";
-        li.textContent = "Todavía no registraste ninguna exposición practicada.";
+        li.className = "empty-state-item";
+        li.textContent = "Aquí quedará cada práctica, con lo que notaste y aprendiste.";
         list.appendChild(li);
         return;
     }
@@ -332,12 +356,12 @@ function renderLogList() {
         const dateText = new Date(entry.date).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" });
         const actionText = actionLabels[entry.actionCompleted] || "";
         const actMeasures = (entry.acceptance !== null && entry.acceptance !== undefined)
-            ? `<br>aceptación <span class="score-badge">${entry.acceptance}/100</span> · presencia <span class="score-badge">${entry.presence}/100</span>${actionText ? ` · ${actionText}` : ""}`
+            ? `<br>apertura <span class="score-badge">${entry.acceptance}/100</span> · presencia <span class="score-badge">${entry.presence}/100</span>${actionText ? ` · ${actionText}` : ""}`
             : "";
         li.innerHTML = `
             <div style="flex:1">
                 <strong>${escapeHTML(entry.situation)}</strong>
-                <p class="hint">${escapeHTML(entry.value)} · interferencia <span class="score-badge">${entry.interferenceBefore}→${entry.interferenceAfter}/100</span>${actMeasures}<br>
+                <p class="hint">${escapeHTML(entry.value)} · te bloqueaba <span class="score-badge">${entry.interferenceBefore} → ${entry.interferenceAfter}/100</span>${actMeasures}<br>
                 Fecha: ${escapeHTML(dateText)}${entry.reflection ? `<br>Reflexión: ${escapeHTML(entry.reflection)}` : ""}</p>
             </div>
             <button class="mini-btn remove-log" title="Eliminar registro" aria-label="Eliminar registro">${renderIcon("trash", { size: 14 })}</button>
@@ -353,19 +377,34 @@ function renderLogList() {
     });
 }
 
+const STAGES = ["Preparación", "En curso", "Reflexión"];
+function setStage(index) {
+    document.getElementById("exposureStageLabel").textContent = STAGES[index];
+    ["exposurePrepStage", "exposureDuringStage", "exposureAfterStage"].forEach((id, i) => {
+        document.getElementById(id).hidden = i !== index;
+    });
+    document.querySelectorAll("#exposureStages li").forEach((li, i) => {
+        li.classList.toggle("done", i < index);
+        li.classList.toggle("current", i === index);
+    });
+    const panel = document.getElementById("exposurePracticePanel");
+    panel.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    panel.focus({ preventScroll: true });
+}
+
 function startPractice(item) {
+    // Con una práctica en marcha, abrir otra dejaba dos cronómetros corriendo.
+    if (currentItem && startTime && !document.getElementById("exposureDuringStage").hidden) {
+        toast("Ya tienes una práctica en curso");
+        document.getElementById("exposurePracticePanel").scrollIntoView({ block: "start" });
+        return;
+    }
     currentItem = item;
     const panel = document.getElementById("exposurePracticePanel");
     panel.hidden = false;
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    setStage(0);
 
     document.getElementById("exposureItemSummary").textContent = `${item.situation} (${item.value})`;
-    document.getElementById("exposureStageLabel").textContent = "Preparación";
-
-    document.getElementById("exposurePrepStage").hidden = false;
-    document.getElementById("exposureDuringStage").hidden = true;
-    document.getElementById("exposureAfterStage").hidden = true;
-
     const willingness = document.getElementById("exposureWillingness");
     if (willingness) willingness.checked = false;
     const startBtn = document.getElementById("exposureStartBtn");
@@ -401,9 +440,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function beginExposure() {
-    document.getElementById("exposureStageLabel").textContent = "En curso";
-    document.getElementById("exposurePrepStage").hidden = true;
-    document.getElementById("exposureDuringStage").hidden = false;
+    setStage(1);
 
     startTime = Date.now();
     reminderIdx = 0;
@@ -435,9 +472,9 @@ function stopPracticeTimers() {
 
 function finishDuringStage() {
     stopPracticeTimers();
-    document.getElementById("exposureStageLabel").textContent = "Reflexión";
-    document.getElementById("exposureDuringStage").hidden = true;
-    document.getElementById("exposureAfterStage").hidden = false;
+    practicePausedAt = null;
+    startTime = null;
+    setStage(2);
 
     const acceptance = document.getElementById("exposureAcceptance");
     const presence = document.getElementById("exposurePresence");
@@ -455,6 +492,8 @@ function finishDuringStage() {
 
 function cancelPractice() {
     stopPracticeTimers();
+    practicePausedAt = null;
+    startTime = null;
     currentItem = null;
     document.getElementById("exposurePracticePanel").hidden = true;
 }
@@ -490,14 +529,8 @@ function saveExposureLog() {
     renderLogList();
     renderHierarchyList();
     toast("Exposición registrada");
-    notifySaved("Exposición registrada");
     if (isSoundEnabled()) SoundFX.success();
-    CompassAvatar.speak("Actuaste según lo que te importa, con el malestar presente. Eso es lo que cuenta.", "happy");
-
-    const next = getSuggestedItem();
-    if (next) {
-        setTimeout(() => {
-            CompassAvatar.speak(`No se trata de que el miedo desaparezca, sino de seguir avanzando hacia tu valor. ¿Te comprometes a intentar "${next.situation}" en los próximos días?`, "neutral");
-        }, 3500);
-    }
+    CompassAvatar.speak(entry.actionCompleted === "no"
+        ? "Te acercaste y miraste qué pasó. Eso también es práctica."
+        : "Actuaste según lo que te importa, con el malestar presente. Eso es lo que cuenta.", "happy");
 }

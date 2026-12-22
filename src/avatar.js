@@ -37,7 +37,6 @@ export const CompassAvatar = (function () {
         const root = document.getElementById("avatarRoot");
         if (!box || !root) return;
 
-        root.classList.add("walking");
         compass = document.getElementById("compass");
         initBlinkEffect();
         bubble = document.getElementById("avatarBubble");
@@ -69,11 +68,6 @@ export const CompassAvatar = (function () {
             localStorage.setItem("vv_avatar_hidden", isHidden ? "false" : "true");
             updateVisibility();
         });
-
-        // Add micro-animation with GSAP (disabled if reduced motion preferred)
-        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            gsap.to(box, { y: -5, duration: 2, repeat: -1, yoyo: true, ease: "sine.inOut" });
-        }
 
         // Minimization logic
         const toggleBtn = document.getElementById("toggleAvatarBtn");
@@ -142,6 +136,8 @@ export const CompassAvatar = (function () {
         document.addEventListener("focusin", (e) => {
             if (e.target.matches("input, textarea, select")) dismissBubble();
         });
+        // Un comentario pertenece a la ventana donde nació: no viaja a la siguiente.
+        document.querySelector(".tabs")?.addEventListener("click", dismissBubble);
 
         window.addEventListener("scroll", () => {
             if (bubble?.classList.contains("show")) dismissBubble();

@@ -3,10 +3,10 @@
 import { el } from "./dom.js";
 import { valuesData, getActiveValues, setActiveValues, MAX_VALUES, computeNextCustomId } from "./values.js";
 import { SoundFX } from "./audio.js";
-import { escapeHTML, toast, LS, safeJSONParse, showPromptModal, showConfirmModal } from "./utils.js";
-import { renderActionValueOptions, renderActionsList } from "./ui_path.js";
+import { escapeHTML, toast, LS, safeJSONParse, showPromptModal, showConfirmModal, prefersReducedMotion, normalizeText } from "./utils.js";
+import { renderActionValueOptions, syncActionValueRename } from "./ui_path.js";
 import { renderExposureValueOptions, syncCustomValueRename } from "./exposure.js";
-import { getDomainForValue } from "./illustrations.js";
+import { getDomainOf } from "./illustrations.js";
 import { renderIcon } from "./icons.js";
 
 export function initValuesModule() {
@@ -42,13 +42,14 @@ function initCustomValueForm() {
       return;
     }
 
-    const alreadyExists = valuesData.some(v => v.name.toLowerCase() === name.toLowerCase());
+    const alreadyExists = valuesData.some(v => normalizeText(v.name) === normalizeText(name));
     if (alreadyExists) {
-      toast("Ese valor ya existe");
+      toast("Ese valor ya existe en el mazo");
       return;
     }
 
-    const newValue = { id: computeNextCustomId(), name, def };
+    const domain = document.getElementById("customDomain")?.value || "growth";
+    const newValue = { id: computeNextCustomId(), name, def, domain };
     valuesData.push(newValue);
     valuesData.sort((a, b) => a.name.localeCompare(b.name));
 
@@ -56,14 +57,14 @@ function initCustomValueForm() {
     customValues.push(newValue);
     localStorage.setItem(LS.customValues, JSON.stringify(customValues));
 
-    toggleValue(newValue.id);
+    const added = toggleValue(newValue.id);
     // El valor nuevo no existía en el mazo renderizado: hay que volver a pintarlo.
     renderCards();
     // toggleValue restaura el scroll en el siguiente frame: revelar después de eso.
     requestAnimationFrame(() => requestAnimationFrame(() => revealCard(newValue.id)));
     nameInput.value = "";
     defInput.value = "";
-    toast("Valor personalizado agregado");
+    toast(added ? `«${name}» ya está en tu Top 10` : `«${name}» está en el mazo. Tu Top 10 ya tiene ${MAX_VALUES}.`);
   });
 }
 
@@ -76,27 +77,42 @@ export function renderCards() {
   const domainFilter = document.getElementById("deckFilterDomain");
   const onlySelectedFilter = document.getElementById("deckOnlySelected");
 
-  const query = (searchInput?.value || "").toLowerCase().trim();
+  const query = normalizeText(searchInput?.value).trim();
   const domain = domainFilter?.value || "all";
   const onlySelected = onlySelectedFilter?.checked || false;
 
   const filteredValues = valuesData.filter(v => {
-    const matchesQuery = v.name.toLowerCase().includes(query) || v.def.toLowerCase().includes(query);
+    const matchesQuery = normalizeText(v.name).includes(query) || normalizeText(v.def).includes(query);
     if (!matchesQuery) return false;
 
-    if (domain !== "all" && getDomainForValue(v.name) !== domain) return false;
+    if (domain !== "all" && getDomainOf(v) !== domain) return false;
 
     if (onlySelected && !activeIds.includes(v.id)) return false;
 
     return true;
   });
 
+  const isFiltered = !!query || domain !== "all" || onlySelected;
+  const status = document.getElementById("deckStatus");
+  if (status) status.textContent = isFiltered ? `${filteredValues.length} valores encontrados` : "";
+
   if (filteredValues.length === 0) {
-    el.cards.innerHTML = "<div style=\"grid-column: 1/-1; text-align: center; color: var(--muted); padding: 40px; font-size: 0.95rem;\">No se encontraron valores con los filtros aplicados.</div>";
+    el.cards.innerHTML = `
+      <div class="deck-empty">
+        <p>No hay valores con ese filtro.</p>
+        <button class="btn btn-sm secondary" type="button">Ver todo el mazo</button>
+      </div>`;
+    el.cards.querySelector("button").addEventListener("click", () => {
+      if (searchInput) searchInput.value = "";
+      if (domainFilter) domainFilter.value = "all";
+      if (onlySelectedFilter) onlySelectedFilter.checked = false;
+      renderCards();
+      searchInput?.focus();
+    });
     return;
   }
 
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = prefersReducedMotion();
   // fromTo con destino explícito: gsap.from tomaba la opacidad a medio fundido como
   // destino si el bloque se abría y cerraba rápido, y las cartas quedaban translúcidas.
   const animate = (card, i) => {
@@ -108,7 +124,7 @@ export function renderCards() {
 
   // Sin búsqueda ni filtros: divulgación progresiva por dominio (4 bloques plegables).
   // Con búsqueda o filtros: lista plana, para ver todos los resultados juntos.
-  const grouped = !query && domain === "all" && !onlySelected;
+  const grouped = !isFiltered;
   if (!grouped) {
     filteredValues.forEach((v, i) => {
       const card = buildCard(v, activeIds);
@@ -120,7 +136,7 @@ export function renderCards() {
 
   const openGroups = getOpenGroups();
   DECK_GROUPS.forEach(({ key, label }) => {
-    const items = filteredValues.filter(v => getDomainForValue(v.name) === key);
+    const items = filteredValues.filter(v => getDomainOf(v) === key);
     if (items.length === 0) return;
     const details = document.createElement("details");
     details.className = "deck-group";
@@ -191,15 +207,14 @@ function buildCard(v, activeIds) {
     card.className = "card-container";
     card.setAttribute("role", "article");
     card.setAttribute("aria-label", `Valor ${v.name}`);
-    card.setAttribute("tabindex", "0");
-    card.style.cursor = "pointer";
+    card.dataset.domain = getDomainOf(v);
     card.innerHTML = `
       <div class="card ${isSelected ? "selected" : ""}">
         <div class="card-content">
           <h3 class="card-title">${escapeHTML(v.name)}</h3>
           <p class="card-def">${escapeHTML(v.def)}</p>
-          <div class="card-actions" style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button class="btn btn-sm secondary select-btn${isSelected ? " is-selected" : ""}" data-id="${v.id}" aria-pressed="${isSelected}">
+          <div class="card-actions">
+            <button class="btn btn-sm secondary select-btn${isSelected ? " is-selected" : ""}" data-id="${v.id}" aria-label="${isSelected ? "Quitar" : "Agregar"} ${escapeHTML(v.name)}">
               ${isSelected ? "Quitar" : "Agregar"}
             </button>
             ${isCustom ? `
@@ -221,14 +236,6 @@ function buildCard(v, activeIds) {
     card.addEventListener("click", (e) => {
       if (e.target.closest(".card-actions")) return;
       toggleValue(v.id);
-    });
-
-    // Accesibilidad teclado: Enter / Espacio activan la tarjeta
-    card.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        toggleValue(v.id);
-      }
     });
 
     if (isCustom) {
@@ -254,14 +261,14 @@ function updateSingleCardState(id, isSelected) {
   if (isSelected) {
     cardDiv.classList.add("selected");
     selectBtn.className = "btn btn-sm secondary select-btn is-selected";
-    selectBtn.setAttribute("aria-pressed", "true");
     selectBtn.textContent = "Quitar";
   } else {
     cardDiv.classList.remove("selected");
     selectBtn.className = "btn btn-sm secondary select-btn";
-    selectBtn.setAttribute("aria-pressed", "false");
     selectBtn.textContent = "Agregar";
   }
+  const name = valuesData.find(v => v.id === id)?.name || "";
+  selectBtn.setAttribute("aria-label", `${isSelected ? "Quitar" : "Agregar"} ${name}`);
   updateGroupCounts();
 }
 
@@ -272,36 +279,47 @@ export function toggleValue(id) {
   let isSelected = false;
 
   if (idx > -1) {
-    active.splice(idx, 1);
-    toast("Removido");
+    const [removed] = active.splice(idx, 1);
+    toast(`Quitaste «${removed.name}»`, { actionLabel: "Deshacer", onAction: () => restoreValue(id, idx) });
   } else {
     if (active.length >= MAX_VALUES) {
-      toast("Máximo 10 valores");
-      return;
+      toast("Tu Top 10 está completo. Quita uno para sumar otro.");
+      return false;
     }
     const val = valuesData.find(v => v.id === id);
     if (val) active.push(val);
-    toast("¡Agregado!");
+    toast(`«${val?.name}» entra en tu Top 10`);
     SoundFX.approval();
     isSelected = true;
   }
 
   setActiveValues(active);
-  
-  const onlySelectedFilter = document.getElementById("deckOnlySelected");
-  if (onlySelectedFilter && onlySelectedFilter.checked) {
-    renderCards();
-  } else {
-    updateSingleCardState(id, isSelected);
-  }
-  
-  renderActiveList();
-  renderActionValueOptions();
-  renderExposureValueOptions();
+  refreshSelection(id, isSelected);
 
   requestAnimationFrame(() => {
     window.scrollTo(0, scrollPos);
   });
+  return isSelected;
+}
+
+/** Devuelve un valor quitado a la posición que ocupaba. */
+function restoreValue(id, position) {
+  const ids = getActiveValues().map(v => v.id);
+  if (ids.includes(id) || ids.length >= MAX_VALUES) return;
+  ids.splice(position, 0, id);
+  setActiveValues(ids);
+  refreshSelection(id, true);
+}
+
+function refreshSelection(id, isSelected) {
+  if (document.getElementById("deckOnlySelected")?.checked) {
+    renderCards();
+  } else {
+    updateSingleCardState(id, isSelected);
+  }
+  renderActiveList();
+  renderActionValueOptions();
+  renderExposureValueOptions();
 }
 
 async function editCustomValue(id) {
@@ -345,22 +363,8 @@ async function editCustomValue(id) {
 
   // Sincronizar con los compromisos existentes en localStorage (B7)
   if (trimmedName !== oldName) {
-    const actions = safeJSONParse(localStorage.getItem(LS.actions), []);
-    let updated = false;
-    actions.forEach(a => {
-      if (a.value === oldName) {
-        a.value = trimmedName;
-        updated = true;
-      }
-    });
-    if (updated) {
-      localStorage.setItem(LS.actions, JSON.stringify(actions));
-      try {
-        renderActionsList();
-      } catch (err) {
-        console.error("No se pudo refrescar el listado de compromisos:", err);
-      }
-    }
+    // En memoria, no solo en localStorage: si no, el siguiente guardado revertía el nombre.
+    syncActionValueRename(oldName, trimmedName);
 
     // Sincronizar con la jerarquía de exposición y sus registros (B11, C3)
     try {
@@ -414,6 +418,8 @@ let lastRenderedIds = new Set();
 
 export function renderActiveList() {
   if (!el.list) return;
+  // FLIP: recordar dónde estaba cada fila para que se deslice a su nuevo lugar.
+  const oldTops = new Map([...el.list.querySelectorAll(".rank-item")].map(li => [li.dataset.id, li.getBoundingClientRect().top]));
   el.list.innerHTML = "";
   const active = getActiveValues();
   const currentIds = new Set(active.map(v => v.id));
@@ -427,9 +433,10 @@ export function renderActiveList() {
     const li = document.createElement("li");
     li.className = "empty-state-item";
     li.innerHTML = `
-      <p class="hint" style="margin: 0; padding: var(--space-3) var(--space-4); text-align: center; font-style: italic;">Tu selección de prioridades está vacía. Selecciona valores de la baraja inferior pulsando en sus tarjetas para sumarlos a tu brújula.</p>
+      <p>Aún no eliges ninguno. Toca una carta del mazo de abajo y aparecerá aquí.</p>
     `;
     el.list.appendChild(li);
+    lastRenderedIds = currentIds;
     return;
   }
 
@@ -439,6 +446,8 @@ export function renderActiveList() {
     li.className = isNew ? "rank-item entering" : "rank-item";
     li.draggable = true;
     li.dataset.index = i;
+    li.dataset.id = v.id;
+    li.title = v.def;
     li.innerHTML = `
       <span class="rank-num">${i + 1}</span>
       <div class="grab" title="Arrastrar para reordenar" aria-hidden="true">≡</div>
@@ -484,6 +493,14 @@ export function renderActiveList() {
   });
 
   lastRenderedIds = currentIds;
+
+  if (prefersReducedMotion()) return;
+  el.list.querySelectorAll(".rank-item").forEach(li => {
+    const oldTop = oldTops.get(li.dataset.id);
+    if (oldTop === undefined) return;
+    const delta = oldTop - li.getBoundingClientRect().top;
+    if (Math.abs(delta) > 1) gsap.fromTo(li, { y: delta }, { y: 0, duration: 0.28, ease: "power2.out", clearProps: "transform" });
+  });
 }
 
 function initTouchReorder() {
@@ -552,10 +569,17 @@ function reorderValues(from, to) {
   let active = getActiveValues();
   const [movedItem] = active.splice(from, 1);
   active.splice(to, 0, movedItem);
+  const usedArrow = document.activeElement?.classList.contains("arrow-btn");
   setActiveValues(active);
   renderActiveList();
   renderActionValueOptions();
   renderExposureValueOptions();
+  // La lista se vuelve a pintar: devolver el foco a la flecha de la fila movida.
+  if (usedArrow) {
+    const row = el.list.querySelector(`.rank-item[data-index="${to}"]`);
+    const dir = to < from ? to - 1 : to + 1;
+    (row?.querySelector(`.arrow-btn[data-to="${dir}"]`) || row?.querySelector(".arrow-btn"))?.focus();
+  }
   SoundFX.click();
 }
 

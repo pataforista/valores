@@ -1,5 +1,7 @@
 "use strict";
 
+import { AREA_LABELS } from "./utils.js";
+
 export const DOMAIN_ILLUSTRATIONS = {
     work: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M20 80L50 20L80 80H20Z" fill="var(--primary)" fill-opacity="0.1" stroke="var(--primary)" stroke-width="2"/>
@@ -24,7 +26,12 @@ export const DOMAIN_ILLUSTRATIONS = {
     </svg>`
 };
 
-export function getDomainForValue(name) {
+/** Área de un valor: la que eligió la persona al crearlo o, si no, la del mazo. */
+export function getDomainOf(value) {
+    return AREA_LABELS[value?.domain] ? value.domain : getDomainForValue(value?.name || "");
+}
+
+function getDomainForValue(name) {
     const n = name.toLowerCase();
     const work = ["industria", "poder", "habilidad", "responsabilidad", "orden", "independencia", "conformidad", "contribución"];
     const rel = ["amor", "compasión", "intimidad", "romance", "perdón", "amabilidad", "cooperación", "asertividad", "conexión", "respeto", "confianza", "reciprocidad", "apoyo"];

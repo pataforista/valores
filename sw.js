@@ -1,7 +1,7 @@
 /* Valores del Valle CACB — SW (cache simple) */
 
 // Cambio versión para forzar actualización
-const CACHE_NAME = "valores-del-valle-v24";
+const CACHE_NAME = "valores-del-valle-v25";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,6 +15,8 @@ const ASSETS = [
   "./src/main.js",
   "./src/dom.js",
   "./src/icons.js",
+  "./src/art.js",
+  "./src/guide.js",
   "./src/illustrations.js",
   "./src/utils.js",
   "./src/values.js",

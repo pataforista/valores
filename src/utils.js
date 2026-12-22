@@ -19,8 +19,44 @@ export const LS = {
     exposureItems: "vv_exposure_items_v1",
     exposureLog: "vv_exposure_log_v1",
     exposureMetaphor: "vv_exposure_metaphor_v1",
-    exposureLastValue: "vv_exposure_last_value_v1"
+    exposureLastValue: "vv_exposure_last_value_v1",
+    leavesLog: "vv_hojas_log_v1"
 };
+
+/** Identidad cromática de cada área: la misma en mazo, Diana e historial.
+ *  Pares validados para daltonismo y contraste sobre la superficie de cada tema. */
+export const AREA_COLORS = {
+    light: { work: "#2F74B5", rel: "#C9562A", growth: "#1F9A6E", leisure: "#8A5FD0" },
+    dark: { work: "#4C93DB", rel: "#E07A4B", growth: "#2FA883", leisure: "#9A82E0" }
+};
+
+export function prefersReducedMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function goToTab(slug) {
+    document.getElementById(`tab-${slug}`)?.click();
+}
+
+// Aviso interno de que cambió algo guardado (valores, diana, acciones).
+const DATA_EVENT = "vv:datachange";
+export function emitDataChange() {
+    document.dispatchEvent(new CustomEvent(DATA_EVENT));
+}
+export function onDataChange(fn) {
+    document.addEventListener(DATA_EVENT, fn);
+}
+
+/** Fecha local en el formato que espera <input type="datetime-local">. */
+export function toLocalInputValue(date) {
+    const pad = n => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Minúsculas y sin acentos, para buscar y comparar texto. */
+export function normalizeText(text) {
+    return String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
 
 export const AREA_LABELS = {
     work: "Trabajo / Educación",
@@ -46,15 +82,33 @@ export function safeJSONParse(text, fallback) {
 
 let toastTimer = null;
 
-export function toast(msg) {
+/**
+ * Aviso breve. Con `actionLabel` y `onAction` añade un botón (p. ej. "Deshacer")
+ * y permanece más tiempo para que dé tiempo a usarlo.
+ */
+export function toast(msg, { actionLabel, onAction } = {}) {
     const el = document.getElementById("toast");
     if (!el) return;
     el.textContent = msg;
+    el.classList.toggle("has-action", !!onAction);
+    if (onAction) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "toast-action";
+        btn.textContent = actionLabel;
+        btn.addEventListener("click", () => {
+            el.classList.remove("show", "has-action");
+            btn.remove();
+            onAction();
+        }, { once: true });
+        el.appendChild(btn);
+    }
     el.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
-    const duration = Math.min(Math.max(1200, msg.length * 50), 4000);
+    const duration = onAction ? 6000 : Math.min(Math.max(1600, msg.length * 50), 4000);
     toastTimer = setTimeout(() => {
-        el.classList.remove("show");
+        el.classList.remove("show", "has-action");
+        el.querySelector(".toast-action")?.remove();
         toastTimer = null;
     }, duration);
 }
@@ -82,8 +136,9 @@ export function formatDateText(d) {
     return d;
 }
 
-export function showPromptModal(title, defaultValue = "") {
+export function showPromptModal(title, defaultValue = "", { type = "text", okText = "Aceptar" } = {}) {
     return new Promise((resolve) => {
+        const opener = document.activeElement;
         const modal = document.createElement("div");
         modal.className = "carousel-modal";
         modal.setAttribute("role", "dialog");
@@ -97,23 +152,25 @@ export function showPromptModal(title, defaultValue = "") {
         modal.innerHTML = `
             <div class="carousel-wrap" style="text-align: left; padding: 24px; max-width: 420px; width: 90%;">
                 <h3 style="color: var(--primary); margin-top: 0; margin-bottom: 12px;"></h3>
-                <input type="text" id="promptInput" style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 16px; border: 1px solid var(--ring); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 0.95rem;" />
+                <input type="${type}" id="promptInput" style="width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 16px; border: 1px solid var(--ring); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 0.95rem;" />
                 <div class="inline-actions" style="display: flex; justify-content: flex-end; gap: 8px;">
                     <button class="btn" id="promptCancel">Cancelar</button>
-                    <button class="btn primary" id="promptConfirm">Aceptar</button>
+                    <button class="btn primary" id="promptConfirm">${escapeHTML(okText)}</button>
                 </div>
             </div>
         `;
         modal.querySelector("h3").textContent = title;
         const input = modal.querySelector("#promptInput");
         input.value = defaultValue;
+        input.setAttribute("aria-label", title);
 
         document.body.appendChild(modal);
         input.focus();
-        input.select();
+        if (type === "text") input.select();
 
         const cleanup = (value) => {
             modal.remove();
+            opener?.focus?.();
             resolve(value);
         };
 
@@ -138,6 +195,7 @@ export function showPromptModal(title, defaultValue = "") {
 
 export function showConfirmModal(title, text, options = {}) {
     return new Promise((resolve) => {
+        const opener = document.activeElement;
         let okText = "Eliminar";
         let cancelText = "Cancelar";
         let isDanger = true;
@@ -177,6 +235,7 @@ export function showConfirmModal(title, text, options = {}) {
 
         const cleanup = (value) => {
             modal.remove();
+            opener?.focus?.();
             resolve(value);
         };
 

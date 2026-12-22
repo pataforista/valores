@@ -1,6 +1,6 @@
 "use strict";
 
-import { safeJSONParse, LS } from "./utils.js";
+import { safeJSONParse, LS, emitDataChange } from "./utils.js";
 
 export const valuesData = [
     { id: 1, name: "Aceptación", def: "Estar abierto y aceptarme a mí mismo, a los demás, a la vida, etc." },
@@ -92,6 +92,7 @@ export function setActiveValues(v) {
         activeValues = v;
     }
     localStorage.setItem(LS.values, JSON.stringify(activeValues));
+    emitDataChange();
 }
 
 export function computeNextCustomId() {

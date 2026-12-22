@@ -16,24 +16,29 @@ La aplicación funciona 100% offline, permitiendo al usuario explorar sus valore
    - Elige y ordena tus 10 valores principales mediante una interfaz interactiva y accesible que permite reordenar arrastrando (`≡`) o mediante botones direccionales (▲▼).
 
 3. **La Diana (Evaluación):**
-   - Evalúa tu grado de alineación actual (de 0 a 100) en las cuatro áreas de la vida mediante un gráfico de radar dinámico (Diana).
-   - Guarda tu historial para observar tu evolución a lo largo del tiempo a través de un gráfico de línea integrado.
+   - Evalúa tu grado de alineación actual (de 0 a 100) en las cuatro áreas de la vida arrastrando los puntos, tocando la diana o con las barras.
+   - Guarda tu historial para observar tu evolución a lo largo del tiempo en un gráfico de línea y en tabla. El área más lejana puede pasar directo al Sendero.
 
 4. **El Sendero (Compromiso):**
-   - Convierte tus valores en pasos pequeños y objetivos SMART (Específicos, Medibles, Alcanzables, Relevantes y con límite de Tiempo).
+   - Convierte tus valores en pasos pequeños y revisables con una lista SMART opcional (Específico, Significativo, Adaptativo, con Recursos y con fecha).
+   - Marca, deshaz o reprograma cada paso; lo pendiente aparece primero.
    - Identifica barreras internas (con sugerencia de habilidades de Mindfulness) y externas (con planes de acción concretos).
    - Añade recordatorios descargables en formato `.ics` para tu calendario.
 
 5. **SOS (Regulación Emocional):**
    - Herramientas interactivas para situaciones de desborde emocional.
-   - Técnicas paso a paso que incluyen respiración guiada (ejercicio de la caja), atención plena (5-4-3-2-1) y grounding físico (talones).
+   - Respiración cuadrada y pausada con guía visual, 5-4-3-2-1, categorías, talones, relajación muscular y ruido marrón de fondo.
 
 6. **Miedos y Exposición (Exposición basada en valores):**
-   - Construye tu propia jerarquía de exposición vinculando cada situación temida con el valor que defiendes al enfrentarla, y ordénala por nivel de malestar anticipado (0-10).
+   - Construye tu propia jerarquía de exposición vinculando cada situación temida con el valor que defiendes al enfrentarla, y ordénala por cuánto te aleja de ese valor (0-100).
    - Practica cada exposición en tres fases (preparación, durante y después) acompañado de metáforas de ACT ("El Forcejeo con el Monstruo", "Pasajeros en el Autobús") y recordatorios de defusión.
-   - Registra tu progreso con el malestar antes/después y una reflexión enfocada en la acción según valores, no en la ausencia de ansiedad.
+   - Registra tu progreso con la interferencia antes/después y una reflexión enfocada en la acción según valores, no en la ausencia de ansiedad.
 
-7. **Logros y Diccionario:**
+7. **Hojas en el Agua (Defusión):**
+   - Suelta pensamientos en hojas que flotan, elige la velocidad de la corriente y guarda tus reflexiones; la acción que elijas puede pasar al Sendero.
+
+8. **Tu camino, Logros y Glosario:**
+   - Una tarjeta en Valores sugiere el siguiente paso útil según lo que ya hiciste.
    - Desbloquea logros interactivos a medida que progresas y accedes a un glosario integrado de conceptos clave.
 
 ---
@@ -73,6 +78,11 @@ graph TD
 - **`src/utils.js`:** Proporciona funciones compartidas de base de datos (`LS`), gestores de mensajes dinámicos (`toast`) y modales premium asíncronos (`showPromptModal`, `showConfirmModal`).
 - **`galaxy.js`:** Motor independiente que dibuja el fondo cósmico interactivo con Canvas en el fondo de la aplicación.
 - **`sw.js`:** Service Worker responsable de la gestión de la caché y de garantizar el correcto funcionamiento de la PWA sin conexión.
+
+---
+
+### Arte provisional
+Hojas y rama se dibujan con código en `src/art.js`. El arte definitivo por crear está registrado en [`ASSETS_PENDIENTES.md`](ASSETS_PENDIENTES.md).
 
 ---
 
