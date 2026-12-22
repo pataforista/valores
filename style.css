@@ -4231,6 +4231,9 @@ body.dark-theme .check-btn[aria-pressed="true"] { color: #0F172A; }
 
 /* --- Introducción --- */
 #onboardingModal .carousel-wrap { overflow-x: hidden; }
+/* Solo se ve la pantalla actual: el borde de la siguiente asomaba por el margen. */
+#onboardingModal .intro-slide { transition: opacity 0.3s; }
+#onboardingModal .intro-slide[aria-hidden="true"] { opacity: 0; }
 
 body.dark-theme .sos-action-large.primary { color: var(--primary); }
 .sos-action-large.primary:hover { background: var(--pastel-sage); color: var(--ink-sage); }
@@ -4312,7 +4315,7 @@ body.dark-theme .watermark-text { color: rgba(255, 255, 255, 0.85); }
 }
 
 /* --- Escenas ilustradas --- */
-.scene { display: block; width: 100%; height: auto; margin: 0 auto; }
+.scene { display: block; width: 100%; height: auto; margin: 0 auto; border-radius: 16px; overflow: hidden; }
 .metaphor-scene { max-width: 420px; margin: var(--space-3) auto; }
 #onboardingModal .scene { max-width: 260px; }
 .empty-state-item .scene { max-width: 200px; margin-bottom: var(--space-3); }
