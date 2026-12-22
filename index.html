@@ -607,6 +607,7 @@
               <option value="bus">Pasajeros en el Autobús</option>
             </select>
           </div>
+          <div class="metaphor-scene" id="exposureMetaphorScene" aria-hidden="true"></div>
           <p class="metaphor-text" id="exposureMetaphorText"></p>
           <p class="hint">Antes de empezar, respira un momento. Si quieres una guía, usa la <a href="#" id="exposureGoToBreathing">respiración de la pestaña SOS</a>.</p>
           <div class="willingness-check">
@@ -900,8 +901,11 @@
           <path class="character-boot" d="M165 250 Q165 235 195 250 L195 260 Q165 260 165 250 Z" />
 
           <!-- Arms -->
-          <path class="character-limb" d="M50 140 L20 160" /> <!-- Left Arm -->
-          <path class="character-limb" d="M190 140 L220 160" /> <!-- Right Arm -->
+          <path class="character-limb arm-down" d="M50 140 L20 160" /> <!-- Left Arm -->
+          <path class="character-limb arm-down arm-right" d="M190 140 L220 160" /> <!-- Right Arm -->
+          <!-- Saludo (happy) y sorpresa (surprised) -->
+          <path class="character-limb arm-wave" d="M198 150 Q234 142 230 84" />
+          <path class="character-limb arm-up" d="M42 150 Q6 142 10 84 M198 150 Q234 142 230 84" />
 
           <!-- Wooden Frame -->
           <circle class="compass-wood" cx="120" cy="110" r="95" />
@@ -917,10 +921,12 @@
           </g>
 
           <g id="mouths">
-            <path class="mouth neutral" d="M110 105 Q120 110 130 105" fill="none" stroke="#475569" stroke-width="2"
+            <path class="mouth neutral" d="M102 130 Q120 138 138 130" fill="none" stroke="#475569" stroke-width="4"
               stroke-linecap="round" />
-            <path class="mouth happy" d="M110 105 Q120 115 130 105" fill="none" stroke="#475569" stroke-width="2"
+            <path class="mouth happy" d="M98 127 Q120 150 142 127" fill="none" stroke="#475569" stroke-width="4"
               stroke-linecap="round" />
+            <ellipse class="mouth surprised" cx="120" cy="134" rx="10" ry="11" fill="#475569" />
+            <path class="cheek" d="M76 108 h8 M156 108 h8" stroke="#E9A48F" stroke-width="6" stroke-linecap="round" />
           </g>
 
           <!-- Wind Rose / Compass Interior -->

@@ -1,5 +1,6 @@
 "use strict";
 
+import { emptyScene } from "./scenes.js";
 import { el } from "./dom.js";
 import { getActiveValues } from "./values.js";
 import { getDomainOf } from "./illustrations.js";
@@ -448,7 +449,7 @@ export function renderActionsList() {
     if (committedActions.length === 0) {
         const li = document.createElement("li");
         li.className = "empty-state-item";
-        li.innerHTML = "<p>Tu Sendero empieza con un solo paso. El de arriba puede durar cinco minutos.</p>";
+        li.innerHTML = `${emptyScene("path")}<p>Tu Sendero empieza con un solo paso. El de arriba puede durar cinco minutos.</p>`;
         list.appendChild(li);
         return;
     }

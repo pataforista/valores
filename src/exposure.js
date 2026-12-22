@@ -1,5 +1,6 @@
 "use strict";
 
+import { metaphorScene, emptyScene } from "./scenes.js";
 import { getActiveValues } from "./values.js";
 import { LS, safeJSONParse, toast, escapeHTML, showConfirmModal, showPromptModal, prefersReducedMotion, goToTab } from "./utils.js";
 import { SoundFX, isSoundEnabled } from "./audio.js";
@@ -207,6 +208,7 @@ function updateMetaphorText() {
     const textEl = document.getElementById("exposureMetaphorText");
     if (!metaphorSelect || !textEl) return;
     textEl.textContent = METAPHORS[metaphorSelect.value].text;
+    document.getElementById("exposureMetaphorScene").innerHTML = metaphorScene(metaphorSelect.value);
 }
 
 export function renderExposureValueOptions() {
@@ -273,7 +275,7 @@ function renderHierarchyList() {
     if (sorted.length === 0) {
         const li = document.createElement("li");
         li.className = "empty-state-item";
-        li.textContent = "Aún no hay escalones. Empieza por algo que evitas y que te aleja solo un poco de lo que te importa.";
+        li.innerHTML = `${emptyScene("exposure")}<p>Aún no hay escalones. Empieza por algo que evitas y que te aleja solo un poco de lo que te importa.</p>`;
         list.appendChild(li);
         return;
     }
@@ -411,7 +413,7 @@ function startPractice(item) {
     if (startBtn) startBtn.disabled = true;
 
     updateMetaphorText();
-    CompassAvatar.speak(`Vas a tu ritmo. No hace falta que el malestar baje a cero para acercarte a tu valor de ${item.value}.`, "neutral");
+    CompassAvatar.speak("Vas a tu ritmo. No hace falta que el malestar llegue a cero.", "neutral");
 }
 
 // Timer para práctica de exposición; se pausa al cambiar de pestaña para no
@@ -532,5 +534,5 @@ function saveExposureLog() {
     if (isSoundEnabled()) SoundFX.success();
     CompassAvatar.speak(entry.actionCompleted === "no"
         ? "Te acercaste y miraste qué pasó. Eso también es práctica."
-        : "Actuaste según lo que te importa, con el malestar presente. Eso es lo que cuenta.", "happy");
+        : "Actuaste por lo que te importa, con el malestar presente.", "happy");
 }

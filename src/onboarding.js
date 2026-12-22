@@ -2,33 +2,33 @@
 
 import { LS, attachModalKeyboard } from "./utils.js";
 import { CompassAvatar } from "./avatar.js";
-import { renderIcon } from "./icons.js";
+import { introScene } from "./scenes.js";
 
 const ONBOARDING_STEPS = [
     {
         title: "Te damos la bienvenida",
         text: "Valores del Valle te ayuda a responder dos preguntas: ¿qué te importa? y ¿qué puedes hacer hoy por eso?\n\nSe apoya en ACT y DBT, dos terapias con ejercicios prácticos.",
-        icon: "compass",
+        scene: "compass",
     },
     {
         title: "Elige lo que te importa",
         text: "En Valores, toca las cartas que hablen de cómo quieres vivir. Con tres basta para empezar; caben diez.\n\nUn valor es una dirección, no una meta: nunca se termina de cumplir.",
-        icon: "heart",
+        scene: "values",
     },
     {
         title: "Mira dónde estás y da un paso",
         text: "La Diana muestra qué tan cerca vives hoy de tus valores.\n\nEl Sendero convierte uno de ellos en algo pequeño y con fecha: «llamar a mi hermana el viernes».",
-        icon: "path",
+        scene: "path",
     },
     {
         title: "Para cuando se pone difícil",
         text: "Hojas: observar un pensamiento sin pelear con él.\nMiedos: acercarte poco a poco a lo que evitas.\nSOS: bajar la intensidad cuando una emoción te rebasa.",
-        icon: "leaf",
+        scene: "leaf",
     },
     {
         title: "Lo que escribes se queda aquí",
         text: "No hay cuenta ni servidor: todo vive en este dispositivo. Si borras los datos del navegador, se pierde; si alguien más usa el dispositivo, podría verlo.\n\nDesde el menú ⋯ puedes descargar un respaldo.",
-        icon: "lock",
+        scene: "lock",
     },
 ];
 
@@ -77,7 +77,7 @@ export function showOnboarding() {
     // Renderizar slides
     track.innerHTML = ONBOARDING_STEPS.map(s => `
         <div class="intro-slide">
-            <div class="intro-icon">${renderIcon(s.icon, { size: 40 })}</div>
+            ${introScene(s.scene)}
             <h2>${s.title}</h2>
             <p style="white-space: pre-wrap;">${s.text}</p>
         </div>

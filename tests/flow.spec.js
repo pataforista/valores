@@ -215,6 +215,47 @@ test.describe('Valores del Valle - Flujo', () => {
     await expect(page.locator('#active-list .rank-name')).toHaveText(['amistad', 'Constancia serena']);
   });
 
+  test('en el teléfono el globo de la Brújula cabe en la cabecera y no tapa contenido', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await open(page);
+    await page.click('#tab-leaves');
+    await page.evaluate(async () => {
+      document.querySelector('header').classList.add('header-hidden');
+      const { CompassAvatar } = await import('./src/avatar.js');
+      // El comentario más largo que dice la Brújula.
+      CompassAvatar.speak('Los pensamientos pegajosos regresan. Notarlo ya es desengancharse.', 'neutral');
+    });
+    await expect(page.locator('#avatarBubble')).toHaveClass(/show/);
+    await page.waitForTimeout(700);
+    const box = await page.evaluate(() => {
+      const rect = (q) => document.querySelector(q).getBoundingClientRect();
+      const bubble = document.getElementById('avatarBubble');
+      return { b: rect('#avatarBubble').toJSON(), h: rect('header').toJSON(), m: rect('#menuToggleBtn').toJSON(), fits: bubble.scrollHeight <= bubble.clientHeight };
+    });
+    expect(box.h.top).toBe(0);
+    expect(box.b.top).toBeGreaterThanOrEqual(0);
+    expect(box.b.bottom).toBeLessThanOrEqual(box.h.bottom);
+    expect(box.b.right).toBeLessThanOrEqual(box.m.left);
+    expect(box.fits).toBe(true);
+    await page.click('#menuToggleBtn');
+    await expect(page.locator('#avatarBubble')).not.toHaveClass(/show/);
+  });
+
+  test('cada metáfora de Miedos tiene su escena', async ({ page }) => {
+    await open(page, { vv_exposure_items_v1: [{ id: 1, value: 'Coraje', situation: 'Hablar en una junta', interference: 40 }] });
+    await page.click('#tab-exposure');
+    const scene = page.locator('#exposureMetaphorScene');
+    await expect(scene.locator('svg')).toHaveCount(1);
+    const first = await scene.innerHTML();
+    await page.evaluate(() => {
+      const select = document.getElementById('exposureMetaphorSelect');
+      select.value = select.value === 'bus' ? 'monster' : 'bus';
+      select.dispatchEvent(new Event('change'));
+    });
+    await expect(scene.locator('svg')).toHaveCount(1);
+    expect(await scene.innerHTML()).not.toBe(first);
+  });
+
   test('la hoja se ve en menos de un segundo y el texto cabe en ella', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
@@ -309,7 +350,7 @@ test.describe('Valores del Valle - Flujo', () => {
     await page.click('#menuToggleBtn');
     await page.click('#helpBtn');
     const modal = page.locator('#onboardingModal');
-    await expect(modal.locator('.intro-icon svg')).toHaveCount(5);
+    await expect(modal.locator('.intro-slide .scene')).toHaveCount(5);
     await expect(modal.locator('.dot')).toHaveCount(5);
     await expect(modal).not.toContainText('compass');
   });

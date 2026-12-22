@@ -3400,7 +3400,8 @@ body.dark-theme .tabs {
 
 .watermark-text {
   position: absolute;
-  bottom: 8px;
+  z-index: 2;
+  bottom: 30px;
   left: 0;
   right: 0;
   text-align: center;
@@ -4229,17 +4230,6 @@ body.dark-theme .check-btn[aria-pressed="true"] { color: #0F172A; }
 .achievement.unlocked .achievement-badge { background: var(--pastel-butter); color: var(--ink-butter); }
 
 /* --- Introducción --- */
-.intro-icon {
-  width: 88px;
-  height: 88px;
-  display: grid;
-  place-items: center;
-  margin: 0 auto;
-  border-radius: 50%;
-  background: var(--pastel-sage);
-  color: var(--ink-sage);
-}
-.intro-icon svg { width: 40px; height: 40px; }
 #onboardingModal .carousel-wrap { overflow-x: hidden; }
 
 body.dark-theme .sos-action-large.primary { color: var(--primary); }
@@ -4277,3 +4267,74 @@ body.dark-theme .watermark-text { color: rgba(255, 255, 255, 0.85); }
   .bullseye-center-dot,
   .talking .needle { animation: none !important; }
 }
+
+/* --- Globo de la Brújula en teléfono: vive en la cabecera ---
+   Es el único espacio fijo ya reservado: así no tapa botones, campos ni avisos.
+   Deja libre el menú de la derecha. */
+@media (max-width: 768px) {
+  .avatar-bubble {
+    top: calc(env(safe-area-inset-top, 0px) + 3px);
+    bottom: auto;
+    left: 8px;
+    right: 64px;
+    width: auto;
+    max-width: none;
+    height: calc(var(--header-h) - 8px);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    font-size: 0.8rem;
+    line-height: 1.25;
+    box-shadow: var(--shadow-sm);
+  }
+  .avatar-bubble .avatar-title { display: none; }
+}
+
+/* --- Poses de la Brújula --- */
+.arm-wave,
+.arm-up,
+.cheek { opacity: 0; }
+.state-happy .arm-right,
+.state-surprised .arm-down { opacity: 0; }
+.state-happy .arm-wave,
+.state-surprised .arm-up,
+.state-surprised .mouth.surprised { opacity: 1; }
+.arm-wave { transform-origin: 198px 150px; }
+.avatar-container svg { overflow: visible; }
+.state-happy.talking .arm-wave { animation: compass-wave 0.5s ease-in-out 3 alternate; }
+@keyframes compass-wave { to { transform: rotate(-16deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .state-happy.talking .arm-wave { animation: none; }
+}
+
+/* --- Escenas ilustradas --- */
+.scene { display: block; width: 100%; height: auto; margin: 0 auto; }
+.metaphor-scene { max-width: 420px; margin: var(--space-3) auto; }
+#onboardingModal .scene { max-width: 260px; }
+.empty-state-item .scene { max-width: 200px; margin-bottom: var(--space-3); }
+body.dark-theme .scene { filter: brightness(0.9); }
+
+.achievement.unlocked .tint-sage { background: var(--pastel-sage); color: var(--ink-sage); }
+.achievement.unlocked .tint-sky { background: var(--pastel-sky); color: var(--ink-sky); }
+.achievement.unlocked .tint-lavender { background: var(--pastel-lavender); color: var(--ink-lavender); }
+
+/* --- Orillas del arroyo --- */
+.stream-canvas::before,
+.stream-canvas::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  height: 26px;
+  background: url("assets/orilla.svg") repeat-x 0 0 / 260px 26px;
+  pointer-events: none;
+}
+.stream-canvas::before { top: 0; }
+.stream-canvas::after { bottom: 0; transform: scaleY(-1); background-position-x: 120px; }
+body.dark-theme .stream-canvas::before,
+body.dark-theme .stream-canvas::after { filter: brightness(0.6); }

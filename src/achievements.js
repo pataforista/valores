@@ -6,14 +6,14 @@ import { renderIcon } from "./icons.js";
 
 // Definición de logros
 const ACHIEVEMENTS = [
-    { id: "first_action", label: "Primer paso", desc: "Completaste tu primera acción comprometida." },
-    { id: "five_actions", label: "Camino recorrido", desc: "Has completado 5 acciones comprometidas." },
-    { id: "ten_actions", label: "Compromiso firme", desc: "Has completado 10 acciones comprometidas." },
-    { id: "bullseye_first", label: "Primera diana", desc: "Guardaste tu primera evaluación de la diana." },
-    { id: "bullseye_week", label: "Constancia", desc: "Has actualizado la diana con al menos una semana de diferencia." },
-    { id: "bullseye_100", label: "Mantener dirección", desc: "Guardaste un área vital en 100, plena coherencia." },
-    { id: "first_exposure", label: "Exposición inicial", desc: "Completaste tu primera práctica de exposición." },
-    { id: "five_exposures", label: "Práctica consolidada", desc: "Completaste 5 prácticas de exposición." },
+    { id: "first_action", icon: "leaf", tint: "sage", label: "Primer paso", desc: "Completaste tu primera acción comprometida." },
+    { id: "five_actions", icon: "path", tint: "sage", label: "Camino recorrido", desc: "Has completado 5 acciones comprometidas." },
+    { id: "ten_actions", icon: "mountain", tint: "sage", label: "Compromiso firme", desc: "Has completado 10 acciones comprometidas." },
+    { id: "bullseye_first", icon: "target", tint: "sky", label: "Primera diana", desc: "Guardaste tu primera evaluación de la diana." },
+    { id: "bullseye_week", icon: "calendar", tint: "sky", label: "Constancia", desc: "Has actualizado la diana con al menos una semana de diferencia." },
+    { id: "bullseye_100", icon: "compass", tint: "sky", label: "Mantener dirección", desc: "Guardaste un área vital en 100, plena coherencia." },
+    { id: "first_exposure", icon: "heart", tint: "lavender", label: "Exposición inicial", desc: "Completaste tu primera práctica de exposición." },
+    { id: "five_exposures", icon: "medal", tint: "lavender", label: "Práctica consolidada", desc: "Completaste 5 prácticas de exposición." },
 ];
 
 let achieved = safeJSONParse(localStorage.getItem(LS.achievements), []);
@@ -178,7 +178,7 @@ function showAchievements() {
             <ul class="list-clean achievement-list">
                 ${items.map(a => `
                     <li class="achievement${a.unlocked ? " unlocked" : ""}">
-                        <span class="achievement-badge" aria-hidden="true">${renderIcon(a.unlocked ? "medal" : "lock", { size: 18 })}</span>
+                        <span class="achievement-badge tint-${a.tint}" aria-hidden="true">${renderIcon(a.unlocked ? a.icon : "lock", { size: 20 })}</span>
                         <span><strong>${a.label}</strong><small>${a.desc}${a.unlocked ? "" : " (pendiente)"}</small></span>
                     </li>`).join("")}
             </ul>

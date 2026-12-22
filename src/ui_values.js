@@ -1,5 +1,6 @@
 "use strict";
 
+import { emptyScene } from "./scenes.js";
 import { el } from "./dom.js";
 import { valuesData, getActiveValues, setActiveValues, MAX_VALUES, computeNextCustomId, isCustomValue } from "./values.js";
 import { SoundFX } from "./audio.js";
@@ -433,6 +434,7 @@ export function renderActiveList() {
     const li = document.createElement("li");
     li.className = "empty-state-item";
     li.innerHTML = `
+      ${emptyScene("values")}
       <p>Aún no eliges ninguno. Toca una carta del mazo de abajo y aparecerá aquí.</p>
     `;
     el.list.appendChild(li);
