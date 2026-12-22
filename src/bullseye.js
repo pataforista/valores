@@ -1,11 +1,13 @@
 "use strict";
 
-import { LS, safeJSONParse, toast, AREA_LABELS, showConfirmModal } from "./utils.js";
+import { LS, safeJSONParse, toast, AREA_LABELS, AREA_COLORS, showConfirmModal, prefersReducedMotion, emitDataChange, goToTab } from "./utils.js";
 import { SoundFX } from "./audio.js";
 import { recordBullseyeUpdate } from "./notifications.js";
-import { notifySaved } from "./offlineIndicator.js";
 import { unlockAchievement } from "./achievements.js";
-import { renderIcon } from "./icons.js";
+
+const AREAS = ["work", "rel", "growth", "leisure"];
+const MAX_HISTORY = 60;
+const STEP = 5;
 
 let bullseyeData = safeJSONParse(localStorage.getItem(LS.bullseye), {
     work: 50,
@@ -15,57 +17,19 @@ let bullseyeData = safeJSONParse(localStorage.getItem(LS.bullseye), {
 });
 
 let chart = null;
-let resizeHandler = null;
-let pointImages = [];
 
 let bullseyeHistory = safeJSONParse(localStorage.getItem(LS.bullseyeHistory), []);
 let evolutionChart = null;
 
-function getChartPadding() {
-    return 40; // Symmetric padding for perfect centering
-}
+const areaColors = () => AREAS.map(k => AREA_COLORS[document.body.classList.contains("dark-theme") ? "dark" : "light"][k]);
 
-function getPointLabelFontSize() {
-    return window.matchMedia("(max-width: 768px)").matches ? 11 : 13;
-}
-
-/**
- * Prepares Image objects from PNG assets for Chart.js pointStyle
- * We resize them to 128x128 for high fidelity on all displays.
- */
-async function preparePointImages() {
-    const assets = [
-        "assets/trabajo_educacion.png",
-        "assets/relaciones.png",
-        "assets/crecimiento.png",
-        "assets/ocio.png"
-    ];
-
-    const loadAndResize = (src) => {
-        return new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement("canvas");
-                canvas.width = 28; // Small icon size for chart points
-                canvas.height = 28;
-                const ctx = canvas.getContext("2d");
-                ctx.imageSmoothingEnabled = true;
-                ctx.imageSmoothingQuality = "high";
-                ctx.drawImage(img, 0, 0, 28, 28);
-
-                const scaledImg = new Image();
-                scaledImg.onload = () => resolve(scaledImg);
-                scaledImg.src = canvas.toDataURL("image/png", 1.0);
-            };
-            img.onerror = () => {
-                console.error("Error loading asset:", src);
-                resolve(null);
-            };
-            img.src = src;
-        });
-    };
-
-    pointImages = await Promise.all(assets.map(loadAndResize));
+// Palabra que acompaña al número: con "Ver números" apagado sigue habiendo lectura.
+function wordForCloseness(value) {
+    if (value <= 20) return "Muy lejos";
+    if (value <= 40) return "Lejos";
+    if (value <= 60) return "A medias";
+    if (value <= 80) return "Cerca";
+    return "Muy cerca";
 }
 
 function injectIcons() {
@@ -76,52 +40,49 @@ function injectIcons() {
         left: document.querySelector(".bullseye-label-left")
     };
 
-    if (labels.top) labels.top.innerHTML = `<div class="bullseye-icon"><img src="assets/trabajo_educacion.png" alt="Trabajo"></div><span>${AREA_LABELS.work}</span>`;
-    if (labels.right) labels.right.innerHTML = `<div class="bullseye-icon"><img src="assets/relaciones.png" alt="Relaciones"></div><span>${AREA_LABELS.rel}</span>`;
-    if (labels.bottom) labels.bottom.innerHTML = `<div class="bullseye-icon"><img src="assets/crecimiento.png" alt="Crecimiento"></div><span>${AREA_LABELS.growth}</span>`;
-    if (labels.left) labels.left.innerHTML = `<div class="bullseye-icon"><img src="assets/ocio.png" alt="Ocio"></div><span>${AREA_LABELS.leisure}</span>`;
+    if (labels.top) labels.top.innerHTML = `<div class="bullseye-icon"><img src="assets/trabajo_educacion.png" alt=""></div><span>${AREA_LABELS.work}</span>`;
+    if (labels.right) labels.right.innerHTML = `<div class="bullseye-icon"><img src="assets/relaciones.png" alt=""></div><span>${AREA_LABELS.rel}</span>`;
+    if (labels.bottom) labels.bottom.innerHTML = `<div class="bullseye-icon"><img src="assets/crecimiento.png" alt=""></div><span>${AREA_LABELS.growth}</span>`;
+    if (labels.left) labels.left.innerHTML = `<div class="bullseye-icon"><img src="assets/ocio.png" alt=""></div><span>${AREA_LABELS.leisure}</span>`;
 }
 
-export async function initBullseye() {
+export function initBullseye() {
+    AREAS.forEach(key => {
+        if (!Number.isFinite(bullseyeData[key])) bullseyeData[key] = 50;
+    });
     injectIcons();
-    await preparePointImages();
+    createRadar();
+    wireSliders();
+    wireActions();
+    renderReadings();
+    renderInsight();
 
-    const container = document.querySelector(".bullseye-visual");
-    if (!container) return;
+    // El color de cada área depende del tema.
+    new MutationObserver(() => {
+        applyRadarColors();
+        if (document.getElementById("view-bullseye")?.classList.contains("active")) refreshChart();
+    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+}
 
-    // Show temporary loader
-    let loader = container.querySelector(".bullseye-loader");
-    if (!loader) {
-        loader = document.createElement("div");
-        loader.className = "bullseye-loader";
-        loader.style.cssText = "position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); font-size:0.9rem; color:var(--muted); font-weight:500; z-index:3;";
-        loader.textContent = "Cargando diana...";
-        container.appendChild(loader);
-    }
-
-    const ctx = document.createElement("canvas");
-
-    // Remove existing canvas to avoid duplicates, but preserve labels
-    const oldCanvas = container.querySelector("canvas");
-    if (oldCanvas) oldCanvas.remove();
-
-    container.appendChild(ctx);
-
+function createRadar() {
+    const board = document.getElementById("targetBoard");
+    if (!board) return;
+    const canvas = document.createElement("canvas");
+    // Los deslizadores son el control accesible; la diana es su versión directa.
+    canvas.setAttribute("aria-hidden", "true");
+    board.appendChild(canvas);
     try {
-        chart = new Chart(ctx, {
+        chart = new Chart(canvas, {
             type: "radar",
             data: {
-                labels: [AREA_LABELS.work, AREA_LABELS.rel, AREA_LABELS.growth, AREA_LABELS.leisure],
+                labels: AREAS.map(k => AREA_LABELS[k]),
                 datasets: [{
-                    label: "Mi Alineación",
-                    data: [bullseyeData.work, bullseyeData.rel, bullseyeData.growth, bullseyeData.leisure],
-                    backgroundColor: "rgba(91, 140, 150, 0.15)",
-                    borderColor: "rgba(91, 140, 150, 0.4)",
+                    label: "Mi alineación",
+                    data: AREAS.map(k => bullseyeData[k]),
                     borderWidth: 2,
-                    pointStyle: pointImages,
-                    pointRadius: 6,
-                    pointHoverRadius: 8,
-                    pointBorderWidth: 0
+                    pointRadius: 10,
+                    pointHoverRadius: 12,
+                    pointBorderWidth: 3
                 }]
             },
             options: {
@@ -129,261 +90,261 @@ export async function initBullseye() {
                     r: {
                         min: 0,
                         max: 100,
-                        reverse: true, // 100 IS THE CENTER
-                        beginAtZero: false,
-                        ticks: {
-                            display: false,
-                            stepSize: 20
-                        },
-                        grid: {
-                            color: "rgba(148, 163, 184, 0.25)",
-                            lineWidth: 1
-                        },
-                        angleLines: {
-                            color: "rgba(148, 163, 184, 0.25)"
-                        },
-                        pointLabels: {
-                            display: false
-                        }
+                        reverse: true, // 100 es el centro
+                        startAngle: 45, // ejes en diagonal: las etiquetas viven en las esquinas
+                        ticks: { display: false, stepSize: 20 },
+                        grid: { circular: true, color: "rgba(148, 163, 184, 0.35)" },
+                        angleLines: { color: "rgba(148, 163, 184, 0.35)" },
+                        pointLabels: { display: false }
                     }
                 },
+                layout: { padding: 12 },
                 plugins: {
                     legend: { display: false },
-                    tooltip: {
-                        callbacks: {
-                            label: (ctx) => `Cercanía al objetivo: ${ctx.raw}%`
-                        }
-                    }
+                    tooltip: { callbacks: { label: (ctx) => `${wordForCloseness(ctx.raw)} (${ctx.raw})` } }
                 },
-                animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : {
-                    duration: 600,
-                    easing: "easeOutQuart"
-                },
+                animation: prefersReducedMotion() ? false : { duration: 500, easing: "easeOutQuart" },
                 maintainAspectRatio: true,
                 responsive: true
             }
         });
-        if (loader) loader.remove();
+        applyRadarColors();
+        wireBoard(board, canvas);
     } catch (e) {
-        if (loader) loader.remove();
-        console.error("Chart.js failed to load. Rendering fallback table.", e);
-        ctx.remove();
-        let fallback = container.querySelector(".bullseye-fallback");
-        if (!fallback) {
-            fallback = document.createElement("div");
-            fallback.className = "bullseye-fallback";
-            fallback.style.cssText = "position:absolute; inset:20px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:16px; background:var(--card); border:1px solid var(--ring); border-radius:12px; z-index:4;";
-            container.appendChild(fallback);
-        }
-        fallback.innerHTML = `
-            <div style="display:flex; justify-content:center; margin-bottom:8px;">${renderIcon("target", { size: 32 })}</div>
-            <strong style="font-size:0.9rem; color:var(--text);">Diana (Valores de Satisfacción)</strong>
-            <table role="table" aria-label="Valores de Satisfacción de la Diana" style="width:100%; margin-top:12px; border-collapse:collapse; font-size:0.85rem;">
-                <thead>
-                    <tr style="border-bottom:2px solid var(--primary); text-align:left;">
-                        <th style="padding:6px; color:var(--text);">Área Vital</th>
-                        <th style="padding:6px; text-align:right; color:var(--text);">Satisfacción</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr style="border-bottom:1px solid var(--ring);">
-                        <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.work}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.work}%</td>
-                    </tr>
-                    <tr style="border-bottom:1px solid var(--ring);">
-                        <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.rel}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.rel}%</td>
-                    </tr>
-                    <tr style="border-bottom:1px solid var(--ring);">
-                        <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.growth}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.growth}%</td>
-                    </tr>
-                    <tr style="border-bottom:1px solid var(--ring);">
-                        <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.leisure}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.leisure}%</td>
-                    </tr>
-                </tbody>
-            </table>
-            <p class="hint" style="margin-top:12px; font-size:0.75rem;">(El gráfico interactivo no se pudo cargar. Los datos siguen guardándose con normalidad).</p>
-        `;
+        console.error("Chart.js no está disponible; la Diana funciona solo con las barras.", e);
+        canvas.remove();
+        board.hidden = true;
     }
+}
 
+function applyRadarColors() {
+    if (!chart) return;
+    const isDark = document.body.classList.contains("dark-theme");
+    const ds = chart.data.datasets[0];
+    ds.backgroundColor = isDark ? "rgba(129, 230, 217, 0.16)" : "rgba(74, 114, 124, 0.16)";
+    ds.borderColor = isDark ? "rgba(129, 230, 217, 0.6)" : "rgba(74, 114, 124, 0.6)";
+    ds.pointBackgroundColor = areaColors();
+    ds.pointHoverBackgroundColor = areaColors();
+    ds.pointBorderColor = isDark ? "#1E293B" : "#FFFFFF";
+    ds.pointHoverBorderColor = ds.pointBorderColor;
+    chart.update("none");
+}
 
-
-    if (resizeHandler) window.removeEventListener("resize", resizeHandler);
-    resizeHandler = () => {
-        if (!chart) return;
-        chart.options.layout.padding = getChartPadding();
-        // Only update font size if pointLabels are visible
-        if (chart.options.scales.r.pointLabels?.display) {
-            chart.options.scales.r.pointLabels.font = chart.options.scales.r.pointLabels.font || {};
-            chart.options.scales.r.pointLabels.font.size = getPointLabelFontSize();
-        }
-        chart.update("none");
+/** Arrastrar un punto o tocar la diana cambia el área de ese cuadrante. */
+function wireBoard(board, canvas) {
+    const read = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scale = chart.scales.r;
+        const dx = e.clientX - rect.left - scale.xCenter;
+        const dy = e.clientY - rect.top - scale.yCenter;
+        const index = dx >= 0 ? (dy < 0 ? 0 : 1) : (dy >= 0 ? 2 : 3);
+        return { dx, dy, index, scale };
     };
-    window.addEventListener("resize", resizeHandler, { passive: true });
-
-    // Wire sliders
-    const inputs = {
-        work: document.getElementById("input-work"),
-        rel: document.getElementById("input-rel"),
-        growth: document.getElementById("input-growth"),
-        leisure: document.getElementById("input-leisure")
+    // Distancia medida sobre el eje, no en línea recta: el punto sigue al dedo.
+    const valueOnAxis = ({ dx, dy, scale }, index) => {
+        const [sx, sy] = [[1, -1], [1, 1], [-1, 1], [-1, -1]][index];
+        const along = (dx * sx + dy * sy) / Math.SQRT2;
+        const raw = 100 * (1 - along / scale.drawingArea);
+        return Math.min(100, Math.max(0, Math.round(raw / STEP) * STEP));
+    };
+    const nearHandle = (e) => {
+        const p = read(e);
+        const point = chart.getDatasetMeta(0).data[p.index];
+        return Math.hypot(p.dx + p.scale.xCenter - point.x, p.dy + p.scale.yCenter - point.y) <= 30 ? p.index : -1;
     };
 
-    const nums = {
-        work: document.getElementById("num-work"),
-        rel: document.getElementById("num-rel"),
-        growth: document.getElementById("num-growth"),
-        leisure: document.getElementById("num-leisure")
-    };
-
-    Object.keys(inputs).forEach(key => {
-        if (!inputs[key]) return;
-        inputs[key].value = bullseyeData[key];
-        inputs[key].setAttribute("aria-valuenow", bullseyeData[key]);
-        if (nums[key]) nums[key].textContent = bullseyeData[key];
-
-        inputs[key].addEventListener("input", (e) => {
-            const val = parseInt(e.target.value);
-            bullseyeData[key] = val;
-            inputs[key].setAttribute("aria-valuenow", val);
-            if (nums[key]) nums[key].textContent = val;
-            updateChart();
-
-            if (val === 100) {
-                SoundFX.success();
-                const container = document.querySelector(".bullseye-visual");
-                container?.classList.add("bullseye-success");
-                setTimeout(() => container?.classList.remove("bullseye-success"), 1000);
-                try { unlockAchievement("bullseye_100"); } catch { /* ignore */ }
-            }
-        });
+    let dragging = -1;
+    let dragged = false;
+    // Solo se bloquea el desplazamiento de la página si el dedo cae sobre un punto.
+    board.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1 && nearHandle(e.touches[0]) !== -1) e.preventDefault();
+    }, { passive: false });
+    board.addEventListener("pointerdown", (e) => {
+        dragged = false;
+        dragging = nearHandle(e);
+        if (dragging === -1) return;
+        board.setPointerCapture(e.pointerId);
+        board.classList.add("is-dragging");
     });
-
-    document.getElementById("bullseyeSaveBtn")?.addEventListener("click", () => {
-        localStorage.setItem(LS.bullseye, JSON.stringify(bullseyeData));
-        
-        // Save snapshot to history
-        const snapshot = {
-            date: new Date().toISOString(),
-            work: bullseyeData.work,
-            rel: bullseyeData.rel,
-            growth: bullseyeData.growth,
-            leisure: bullseyeData.leisure
-        };
-        // Avoid saving multiple snapshots for the same day
-        const todayStr = new Date().toLocaleDateString();
-        bullseyeHistory = bullseyeHistory.filter(h => new Date(h.date).toLocaleDateString() !== todayStr);
-        bullseyeHistory.push(snapshot);
-        if (bullseyeHistory.length > 10) {
-            bullseyeHistory.shift();
+    board.addEventListener("pointermove", (e) => {
+        if (dragging === -1) {
+            if (e.pointerType === "mouse") board.style.cursor = nearHandle(e) === -1 ? "pointer" : "grab";
+            return;
         }
-        localStorage.setItem(LS.bullseyeHistory, JSON.stringify(bullseyeHistory));
-
-        recordBullseyeUpdate();
-        notifySaved("Diana guardada");
-        
-        // Logros de Diana
-        try {
-            unlockAchievement("bullseye_first");
-            if (bullseyeHistory.length >= 2) {
-                const dates = bullseyeHistory.map(h => new Date(h.date).getTime());
-                const minDate = Math.min(...dates);
-                const maxDate = Math.max(...dates);
-                const diffDays = (maxDate - minDate) / (1000 * 60 * 60 * 24);
-                if (diffDays >= 7) {
-                    unlockAchievement("bullseye_week");
-                }
-            }
-        } catch (err) {
-            console.error("No se pudieron verificar los logros de la Diana:", err);
-        }
-
-        toast("Diana guardada e historial actualizado");
-        SoundFX.success();
-        updateEvolutionChart();
+        dragged = true;
+        setArea(AREAS[dragging], valueOnAxis(read(e), dragging));
     });
-
-    document.getElementById("bullseyeResetBtn")?.addEventListener("click", async () => {
-        const confirmed = await showConfirmModal(
-            "¿Reiniciar La Diana?",
-            "Esta acción restablecerá los 4 cuadrantes al valor inicial (50) y limpiará el historial de evolución guardado.",
-            { okText: "Sí, reiniciar", cancelText: "Cancelar", isDanger: false }
-        );
-        if (!confirmed) return;
-
-        bullseyeData = { work: 50, rel: 50, growth: 50, leisure: 50 };
-        Object.keys(inputs).forEach(key => {
-            if (inputs[key]) {
-                inputs[key].value = 50;
-                inputs[key].setAttribute("aria-valuenow", 50);
-            }
-            if (nums[key]) nums[key].textContent = 50;
-        });
-        updateChart();
-        localStorage.setItem(LS.bullseye, JSON.stringify(bullseyeData));
-        
-        bullseyeHistory = [];
-        localStorage.removeItem(LS.bullseyeHistory);
-        updateEvolutionChart();
-        toast("Diana restablecida");
-    });
-
-    // Toggle score numbers visibility
-    const toggleNumbersBtn = document.getElementById("showNumbersToggle");
-    const updateNumbersVisibility = () => {
-        const show = localStorage.getItem("vv_show_bullseye_numbers") !== "false";
-        if (toggleNumbersBtn) toggleNumbersBtn.checked = show;
-        document.querySelectorAll(".slider-row label span[id^='num-']").forEach(el => {
-            el.style.visibility = show ? "visible" : "hidden";
-        });
+    const endDrag = () => {
+        dragging = -1;
+        board.classList.remove("is-dragging");
     };
-
-    updateNumbersVisibility();
-
-    toggleNumbersBtn?.addEventListener("change", (e) => {
-        localStorage.setItem("vv_show_bullseye_numbers", e.target.checked ? "true" : "false");
-        updateNumbersVisibility();
+    board.addEventListener("pointerup", endDrag);
+    board.addEventListener("pointercancel", endDrag);
+    board.addEventListener("click", (e) => {
+        if (dragged) { dragged = false; return; }
+        const p = read(e);
+        if (Math.hypot(p.dx, p.dy) > p.scale.drawingArea + 12) return;
+        setArea(AREAS[p.index], valueOnAxis(p, p.index), { animate: true });
+        SoundFX.click();
     });
 }
 
-function updateChart() {
-    if (!chart) {
-        const container = document.querySelector(".bullseye-visual");
-        if (container) {
-            const table = container.querySelector("table");
-            const tbody = table?.querySelector("tbody");
-            if (tbody) {
-                tbody.innerHTML = `
-                    <tr style="border-bottom:1px solid var(--ring);">
-                        <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.work}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.work}%</td>
-                    </tr>
-                    <tr style="border-bottom:1px solid var(--ring);">
-                        <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.rel}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.rel}%</td>
-                    </tr>
-                    <tr style="border-bottom:1px solid var(--ring);">
-                        <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.growth}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.growth}%</td>
-                    </tr>
-                    <tr>
-                        <td style="padding:6px; text-align:left; color:var(--muted);">${AREA_LABELS.leisure}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold; color:var(--primary);">${bullseyeData.leisure}%</td>
-                    </tr>
-                `;
-            }
+function setArea(key, value, { animate = false } = {}) {
+    if (bullseyeData[key] === value) return;
+    bullseyeData[key] = value;
+    const input = document.getElementById(`input-${key}`);
+    if (input) input.value = value;
+    renderReadings();
+    updateChart(animate);
+    setStatus("Cambios sin guardar.");
+}
+
+function wireSliders() {
+    AREAS.forEach(key => {
+        const input = document.getElementById(`input-${key}`);
+        input?.addEventListener("input", () => setArea(key, Number(input.value)));
+    });
+}
+
+function renderReadings() {
+    AREAS.forEach(key => {
+        const value = bullseyeData[key];
+        const input = document.getElementById(`input-${key}`);
+        const num = document.getElementById(`num-${key}`);
+        const word = document.getElementById(`word-${key}`);
+        if (input) {
+            input.value = value;
+            input.setAttribute("aria-valuetext", `${value}, ${wordForCloseness(value).toLowerCase()}`);
         }
-        return;
+        if (num) num.textContent = value;
+        if (word) word.textContent = wordForCloseness(value);
+    });
+}
+
+function setStatus(text) {
+    const status = document.getElementById("bullseyeStatus");
+    if (status && status.textContent !== text) status.textContent = text;
+}
+
+/** Tras guardar, señala el área más lejana y ofrece convertirla en un paso. */
+function renderInsight() {
+    const banner = document.getElementById("bullseyeInsight");
+    if (!banner) return;
+    const last = bullseyeHistory[bullseyeHistory.length - 1];
+    if (!last) { banner.hidden = true; return; }
+    const lowest = Math.min(...AREAS.map(k => last[k]));
+    const far = AREAS.filter(k => last[k] === lowest);
+    banner.hidden = false;
+    const btn = document.getElementById("bullseyeInsightBtn");
+    if (far.length === AREAS.length) {
+        document.getElementById("bullseyeInsightText").textContent = "Tus cuatro áreas están a la misma distancia. ¿Por cuál te gustaría empezar?";
+    } else {
+        const names = far.map(k => AREA_LABELS[k]).join(" y ");
+        document.getElementById("bullseyeInsightText").textContent = `Lo que hoy queda más lejos: ${names}. ¿Qué paso pequeño te acercaría?`;
     }
-    chart.data.datasets[0].data = [
-        bullseyeData.work,
-        bullseyeData.rel,
-        bullseyeData.growth,
-        bullseyeData.leisure
-    ];
-    chart.update("none");
+    btn.onclick = () => {
+        goToTab("path");
+        const area = document.getElementById("actionArea");
+        if (area && far.length < AREAS.length) {
+            area.value = far[0];
+            area.dispatchEvent(new Event("change"));
+        }
+        document.getElementById("actionDesc")?.focus({ preventScroll: true });
+    };
+}
+
+function describeChange(previous) {
+    if (!previous) return "Primera evaluación guardada. Vuelve en una semana y compara.";
+    const moves = AREAS
+        .map(k => ({ k, diff: bullseyeData[k] - previous[k] }))
+        .filter(m => m.diff !== 0)
+        .map(m => `${AREA_LABELS[m.k]} ${m.diff > 0 ? "+" : "−"}${Math.abs(m.diff)}`);
+    return moves.length ? `Guardada. Desde la vez anterior: ${moves.join(", ")}.` : "Guardada. Sin cambios desde la vez anterior.";
+}
+
+function wireActions() {
+    document.getElementById("bullseyeSaveBtn")?.addEventListener("click", () => {
+        localStorage.setItem(LS.bullseye, JSON.stringify(bullseyeData));
+
+        // Una sola evaluación por día: la última reemplaza a la anterior.
+        const today = new Date().toLocaleDateString();
+        bullseyeHistory = bullseyeHistory.filter(h => new Date(h.date).toLocaleDateString() !== today);
+        const previous = bullseyeHistory[bullseyeHistory.length - 1];
+        bullseyeHistory.push({ date: new Date().toISOString(), ...Object.fromEntries(AREAS.map(k => [k, bullseyeData[k]])) });
+        bullseyeHistory = bullseyeHistory.slice(-MAX_HISTORY);
+        localStorage.setItem(LS.bullseyeHistory, JSON.stringify(bullseyeHistory));
+        recordBullseyeUpdate();
+
+        toast("Diana guardada");
+        setStatus(describeChange(previous));
+        SoundFX.success();
+        const board = document.getElementById("targetBoard");
+        board?.classList.add("bullseye-success");
+        setTimeout(() => board?.classList.remove("bullseye-success"), 900);
+
+        unlockAchievement("bullseye_first");
+        if (AREAS.some(k => bullseyeData[k] === 100)) unlockAchievement("bullseye_100");
+        const dates = bullseyeHistory.map(h => new Date(h.date).getTime());
+        if (Math.max(...dates) - Math.min(...dates) >= 7 * 24 * 60 * 60 * 1000) unlockAchievement("bullseye_week");
+
+        updateEvolutionChart();
+        renderInsight();
+        emitDataChange();
+    });
+
+    // Recolocar los puntos no toca el historial (antes se borraba con el mismo botón).
+    document.getElementById("bullseyeResetBtn")?.addEventListener("click", () => {
+        const before = { ...bullseyeData };
+        const apply = (data) => {
+            bullseyeData = { ...data };
+            renderReadings();
+            updateChart(true);
+            setStatus("Cambios sin guardar.");
+        };
+        apply(Object.fromEntries(AREAS.map(k => [k, 50])));
+        toast("Los cuatro puntos volvieron a 50", { actionLabel: "Deshacer", onAction: () => apply(before) });
+    });
+
+    document.getElementById("clearHistoryBtn")?.addEventListener("click", async () => {
+        const ok = await showConfirmModal(
+            "¿Borrar el historial de la Diana?",
+            `Se eliminarán ${bullseyeHistory.length} evaluaciones guardadas. No se puede deshacer.`,
+            { okText: "Borrar historial" }
+        );
+        if (!ok) return;
+        bullseyeHistory = [];
+        localStorage.removeItem(LS.bullseyeHistory);
+        updateEvolutionChart();
+        renderInsight();
+        emitDataChange();
+        toast("Historial borrado");
+    });
+
+    const toggle = document.getElementById("showNumbersToggle");
+    const applyNumbers = () => {
+        const show = localStorage.getItem("vv_show_bullseye_numbers") !== "false";
+        if (toggle) toggle.checked = show;
+        document.querySelectorAll(".area-num").forEach(n => { n.hidden = !show; });
+    };
+    applyNumbers();
+    toggle?.addEventListener("change", () => {
+        localStorage.setItem("vv_show_bullseye_numbers", toggle.checked ? "true" : "false");
+        applyNumbers();
+    });
+}
+
+function updateChart(animate = false) {
+    if (!chart) return;
+    chart.data.datasets[0].data = AREAS.map(k => bullseyeData[k]);
+    chart.update(animate && !prefersReducedMotion() ? undefined : "none");
+}
+
+function renderHistoryTable() {
+    const wrap = document.getElementById("historyTable");
+    if (!wrap) return;
+    const rows = [...bullseyeHistory].reverse().map(h => `
+        <tr><th scope="row">${new Date(h.date).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "2-digit" })}</th>${AREAS.map(k => `<td>${Number(h[k])}</td>`).join("")}</tr>`).join("");
+    wrap.innerHTML = `<table><thead><tr><th scope="col">Fecha</th>${AREAS.map(k => `<th scope="col">${AREA_LABELS[k].split(" / ")[0]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function updateEvolutionChart() {
@@ -392,24 +353,21 @@ function updateEvolutionChart() {
 
     if (evolutionChart) {
         evolutionChart.destroy();
+        evolutionChart = null;
     }
 
-    let dataPoints = [...bullseyeHistory];
-    if (dataPoints.length === 0) {
-        dataPoints.push({
-            date: new Date().toISOString(),
-            work: bullseyeData.work,
-            rel: bullseyeData.rel,
-            growth: bullseyeData.growth,
-            leisure: bullseyeData.leisure
-        });
-    }
+    // Sin guardados no se dibuja un punto inventado: se explica qué aparecerá aquí.
+    const empty = bullseyeHistory.length === 0;
+    document.getElementById("evolutionWrap").hidden = empty;
+    document.getElementById("historyDetails").hidden = empty;
+    document.getElementById("evolutionHint").textContent = empty
+        ? "Cuando guardes tu primera evaluación, aquí verás cómo cambia cada área con el tiempo."
+        : "Cada evaluación guardada suma un punto. Las bajadas también son información, no fallas.";
+    if (empty) return;
+    renderHistoryTable();
 
-    const labels = dataPoints.map(h => new Date(h.date).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit" }));
-    const datasetWork = dataPoints.map(h => h.work);
-    const datasetRel = dataPoints.map(h => h.rel);
-    const datasetGrowth = dataPoints.map(h => h.growth);
-    const datasetLeisure = dataPoints.map(h => h.leisure);
+    const labels = bullseyeHistory.map(h => new Date(h.date).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit" }));
+    const colors = areaColors();
 
     const isDark = document.body.classList.contains("dark-theme");
     const gridColor = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)";
@@ -420,67 +378,41 @@ function updateEvolutionChart() {
             type: "line",
             data: {
                 labels: labels,
-                datasets: [
-                    {
-                        label: AREA_LABELS.work,
-                        data: datasetWork,
-                        borderColor: "#0ea5e9",
-                        backgroundColor: "rgba(14, 165, 233, 0.1)",
-                        tension: 0.3,
-                        fill: false,
-                        borderWidth: 2
-                    },
-                    {
-                        label: AREA_LABELS.rel,
-                        data: datasetRel,
-                        borderColor: "#f43f5e",
-                        backgroundColor: "rgba(244, 63, 94, 0.1)",
-                        tension: 0.3,
-                        fill: false,
-                        borderWidth: 2
-                    },
-                    {
-                        label: AREA_LABELS.growth,
-                        data: datasetGrowth,
-                        borderColor: "#10b981",
-                        backgroundColor: "rgba(16, 185, 129, 0.1)",
-                        tension: 0.3,
-                        fill: false,
-                        borderWidth: 2
-                    },
-                    {
-                        label: AREA_LABELS.leisure,
-                        data: datasetLeisure,
-                        borderColor: "#f59e0b",
-                        backgroundColor: "rgba(245, 158, 11, 0.1)",
-                        tension: 0.3,
-                        fill: false,
-                        borderWidth: 2
-                    }
-                ]
+                datasets: AREAS.map((key, i) => ({
+                    label: AREA_LABELS[key],
+                    data: bullseyeHistory.map(h => h[key]),
+                    borderColor: colors[i],
+                    backgroundColor: colors[i],
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    tension: 0.25,
+                    borderWidth: 2
+                }))
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
                 scales: {
                     x: {
-                        grid: { color: gridColor },
+                        grid: { display: false },
                         ticks: { color: textColor }
                     },
                     y: {
                         min: 0,
                         max: 100,
                         grid: { color: gridColor },
-                        ticks: { color: textColor, stepSize: 20 }
+                        ticks: { color: textColor, stepSize: 25 }
                     }
                 },
                 plugins: {
                     legend: {
                         display: true,
-                        labels: { color: textColor, boxWidth: 12, font: { size: 10 } }
+                        position: "bottom",
+                        labels: { color: textColor, usePointStyle: true, boxHeight: 7, font: { size: 12 } }
                     }
                 },
-                animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined
+                animation: prefersReducedMotion() ? false : { duration: 500 }
             }
         });
     } catch (e) {

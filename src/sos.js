@@ -2,50 +2,135 @@
 
 import { el } from "./dom.js";
 import { SoundFX, isSoundEnabled, initAudio } from "./audio.js";
-import { CompassAvatar } from "./avatar.js";
-import { attachModalKeyboard } from "./utils.js";
+import { attachModalKeyboard, prefersReducedMotion } from "./utils.js";
 import { renderIcon } from "./icons.js";
 
 let breathing = false;
-let boxTimer;
+let breathTimeline = null;
+let breathInterval = null;
 let activeTimers = [];
 let noiseCtx = null, noiseNode = null, noiseGain = null, noiseOn = false;
 
-export function clearAllTimers() {
+/** Detiene la técnica en curso sin tocar el ruido marrón, que sirve de fondo. */
+function clearTechniqueTimers() {
     activeTimers.forEach(clearInterval);
     activeTimers = [];
-
+    stopPacer();
     stopBreathing();
-
-    if (noiseOn && noiseGain && noiseCtx) {
-        try {
-            noiseGain.gain.setValueAtTime(0, noiseCtx.currentTime);
-            noiseCtx.suspend();
-        } catch (e) {
-            console.error("Failed to suspend noise context in clearAllTimers:", e);
-        }
-        noiseOn = false;
-        const noiseToggle = document.getElementById("noiseToggle");
-        if (noiseToggle) {
-            noiseToggle.textContent = "Encender";
-            noiseToggle.classList.remove("danger");
-        }
-    }
 }
 
-export function stopBreathing() {
-    if (breathing) {
-        breathing = false;
-        clearInterval(boxTimer);
-        const toggleBtn = document.getElementById("breathToggle");
-        if (toggleBtn) toggleBtn.textContent = "Iniciar";
-        if (el.breathPhase) el.breathPhase.textContent = "Listo";
-        if (el.breathTimer) el.breathTimer.textContent = "0s";
-        if (el.breathSquare) {
-            gsap.to(el.breathSquare, { scale: 1, duration: 0.5 });
-            el.breathSquare.className = "breath-square";
-        }
+/** Al salir de SOS se apaga todo. */
+export function clearAllTimers() {
+    clearTechniqueTimers();
+    if (!noiseOn || !noiseGain || !noiseCtx) return;
+    noiseOn = false;
+    try {
+        noiseGain.gain.cancelScheduledValues(noiseCtx.currentTime);
+        noiseGain.gain.setValueAtTime(0, noiseCtx.currentTime);
+        noiseCtx.suspend();
+    } catch (e) {
+        console.error("No se pudo suspender el ruido marrón:", e);
     }
+    renderNoiseButton();
+}
+
+function renderNoiseButton() {
+    const btn = document.getElementById("noiseToggle");
+    if (!btn) return;
+    btn.textContent = noiseOn ? "Apagar" : "Encender";
+    btn.classList.toggle("is-on", noiseOn);
+    btn.setAttribute("aria-pressed", String(noiseOn));
+}
+
+// --- Respiración cuadrada: el punto recorre un lado por fase (4 s cada uno) ---
+const BOX_SECONDS = 4;
+const BOX_PHASES = [
+    { name: "Inhala", scale: 1.55 },
+    { name: "Sostén", scale: 1.55 },
+    { name: "Exhala", scale: 1 },
+    { name: "Sostén", scale: 1 }
+];
+
+function stopBreathing() {
+    if (!breathing) return;
+    breathing = false;
+    clearInterval(breathInterval);
+    breathTimeline?.kill?.();
+    breathTimeline = null;
+    if (el.breathToggle) el.breathToggle.textContent = "Iniciar";
+    if (el.breathPhase) el.breathPhase.textContent = "Listo";
+    if (el.breathTimer) el.breathTimer.textContent = "0s";
+    gsap.to(el.breathSquare, { scale: 1, duration: 0.5 });
+    gsap.to("#breathDot", { left: "0%", top: "100%", duration: 0.5 });
+}
+
+function startBreathing() {
+    breathing = true;
+    el.breathToggle.textContent = "Detener";
+    const cyclesEl = document.getElementById("breathCycles");
+    if (cyclesEl) cyclesEl.textContent = "";
+    const reduced = prefersReducedMotion();
+    const corners = [{ left: "0%", top: "0%" }, { left: "100%", top: "0%" }, { left: "100%", top: "100%" }, { left: "0%", top: "100%" }];
+    let elapsed = 0;
+
+    const tick = () => {
+        const phaseIdx = Math.floor(elapsed / BOX_SECONDS) % 4;
+        const second = elapsed % BOX_SECONDS;
+        el.breathTimer.textContent = `${BOX_SECONDS - second}s`;
+        if (second === 0) {
+            el.breathPhase.textContent = BOX_PHASES[phaseIdx].name;
+            navigator.vibrate?.(30);
+            const cycles = Math.floor(elapsed / (BOX_SECONDS * 4));
+            if (cyclesEl && cycles > 0 && phaseIdx === 0) cyclesEl.textContent = `${cycles} ${cycles === 1 ? "vuelta" : "vueltas"}`;
+            // Con movimiento reducido guían la palabra y la cuenta; nada se desplaza.
+            if (!reduced) {
+                breathTimeline = gsap.to("#breathDot", { ...corners[phaseIdx], duration: BOX_SECONDS, ease: "none" });
+                gsap.to(el.breathSquare, { scale: BOX_PHASES[phaseIdx].scale, duration: BOX_SECONDS, ease: "sine.inOut" });
+            }
+        }
+        elapsed++;
+    };
+    gsap.set("#breathDot", { left: "0%", top: "100%" });
+    tick();
+    breathInterval = setInterval(tick, 1000);
+}
+
+// --- Marcapasos del modal: un círculo que crece y se encoge con cada fase ---
+let pacerInterval = null;
+function stopPacer() {
+    clearInterval(pacerInterval);
+    pacerInterval = null;
+    const circle = document.getElementById("sosPacerCircle");
+    if (circle) {
+        gsap.killTweensOf(circle);
+        gsap.set(circle, { scale: 0.6 });
+    }
+    const pacer = document.getElementById("sosPacer");
+    if (pacer) pacer.hidden = true;
+}
+
+/** phases: [{ label, seconds, scale }]. Repite la secuencia hasta stopPacer(). */
+function startPacer(phases) {
+    stopPacer();
+    const label = document.getElementById("sosPacerLabel");
+    const circle = document.getElementById("sosPacerCircle");
+    document.getElementById("sosPacer").hidden = false;
+    let idx = -1;
+    let left = 0;
+    const tick = () => {
+        if (left <= 0) {
+            idx = (idx + 1) % phases.length;
+            left = phases[idx].seconds;
+            label.textContent = phases[idx].label;
+            navigator.vibrate?.(30);
+            if (!prefersReducedMotion()) {
+                gsap.to(circle, { scale: phases[idx].scale, duration: phases[idx].seconds, ease: "sine.inOut" });
+            }
+        }
+        left--;
+    };
+    tick();
+    pacerInterval = setInterval(tick, 1000);
 }
 
 export function initSosModule() {
@@ -72,86 +157,30 @@ export function initSosModule() {
                 noiseNode.connect(noiseGain);
                 noiseGain.connect(noiseCtx.destination);
             }
+            noiseGain.gain.cancelScheduledValues(noiseCtx.currentTime);
             noiseGain.gain.setValueAtTime(0, noiseCtx.currentTime);
             noiseGain.gain.linearRampToValueAtTime(noiseTargetVol(), noiseCtx.currentTime + 1.5);
-            await noiseCtx.resume();
             noiseOn = true;
-            noiseToggle.textContent = "Apagar";
-            noiseToggle.classList.add("danger");
+            renderNoiseButton();
         } else {
+            noiseGain.gain.setValueAtTime(noiseGain.gain.value, noiseCtx.currentTime);
             noiseGain.gain.linearRampToValueAtTime(0, noiseCtx.currentTime + 0.8);
             setTimeout(() => { if (!noiseOn) noiseCtx.suspend(); }, 800);
             noiseOn = false;
-            noiseToggle.textContent = "Encender";
-            noiseToggle.classList.remove("danger");
+            renderNoiseButton();
         }
     });
-
-    // Box Breathing Logic
-    const boxPhases = [
-        { name: "Inhala", class: "expanding" },
-        { name: "Sostén", class: "holding" },
-        { name: "Exhala", class: "contracting" },
-        { name: "Sostén", class: "holding" }
-    ];
 
     el.breathToggle?.addEventListener("click", () => {
-        breathing = !breathing;
-        el.breathToggle.textContent = breathing ? "Detener" : "Iniciar";
-        if (breathing) {
-            startBoxBreathing();
-        } else {
-            clearInterval(boxTimer);
-            el.breathPhase.textContent = "Listo";
-            if (el.breathTimer) el.breathTimer.textContent = "0s";
-            gsap.to(el.breathSquare, { scale: 1, duration: 0.5 });
-            el.breathSquare.className = "breath-square";
-        }
+        if (breathing) stopBreathing(); else startBreathing();
     });
 
-    function startBoxBreathing() {
-        let phaseIdx = 0;
-        let countdown = 4;
-
-        const update = () => {
-            const phase = boxPhases[phaseIdx % 4];
-            el.breathPhase.textContent = phase.name;
-
-            // Toggle classes for visual effects (like pulse-glow)
-            el.breathSquare.className = `breath-square ${phase.class}`;
-
-            // Sync square expansion/contraction
-            const scale = phase.name === "Inhala" ? 1.8 : (phase.name === "Exhala" ? 1 : null);
-            if (scale !== null) {
-                gsap.to(el.breathSquare, { scale, duration: 4, ease: "sine.inOut" });
-            }
-
-            phaseIdx++;
-            countdown = 4;
-            if (el.breathTimer) el.breathTimer.textContent = `${countdown}s`;
-        };
-
-        const tick = () => {
-            if (!breathing) return;
-            countdown--;
-            if (el.breathTimer) el.breathTimer.textContent = `${countdown}s`;
-
-            if (countdown <= 0) {
-                update();
-            }
-        };
-
-        update();
-        boxTimer = setInterval(tick, 1000);
-    }
-
-    // --- Missing SOS Logic Restoration ---
-
     let sosOpener = null;
+    let lastCategory = 0;
     const trackTimer = (id) => { activeTimers.push(id); return id; };
 
     const closeOverlay = () => {
-        clearAllTimers();
+        clearTechniqueTimers();
         el.sosOverlay.hidden = true;
         el.sosNextBtn.onclick = null;
         el.sosNextBtn.disabled = false;
@@ -160,7 +189,7 @@ export function initSosModule() {
     attachModalKeyboard(el.sosOverlay, closeOverlay);
 
     const resetOverlay = () => {
-        clearAllTimers();
+        clearTechniqueTimers();
         if (el.sosOverlay.hidden) sosOpener = document.activeElement;
         el.sosOverlay.hidden = false;
         
@@ -185,14 +214,13 @@ export function initSosModule() {
         resetOverlay();
         document.getElementById("genericStep").style.display = "block";
         document.getElementById("sosStepTitle").textContent = "Pausa completada";
-        document.getElementById("sosStepHint").textContent = "Has vuelto al momento presente. Tómate un segundo para sentir el apoyo de tus pies y respirar a tu ritmo.";
+        document.getElementById("sosStepHint").textContent = "Nota cómo estás ahora, sin exigirte sentirte distinto. Si la intensidad sigue alta, puedes repetir o elegir otra técnica.";
         el.sosProgressBar.style.width = "100%";
         el.sosNextBtn.style.display = "inline-flex";
         el.sosNextBtn.disabled = false;
-        el.sosNextBtn.textContent = "Volver al inicio";
+        el.sosNextBtn.textContent = "Volver a SOS";
         el.sosNextBtn.onclick = closeOverlay;
         if (isSoundEnabled()) SoundFX.success();
-        CompassAvatar.speak("Lo has hecho muy bien. Te noto más en calma.", "happy");
     };
 
     // 5-4-3-2-1
@@ -216,7 +244,9 @@ export function initSosModule() {
             document.getElementById("sensoryHint").textContent = s.hint;
             const area = document.getElementById("sensoryActionArea");
             area.innerHTML = "";
-            el.sosNextBtn.disabled = true;
+            area.style.setProperty("--n", s.n);
+            // Si algo no se encuentra (p. ej. un olor), se puede seguir: no debe ser un examen.
+            el.sosNextBtn.textContent = "Saltar";
             el.sosProgressBar.style.width = `${(idx / steps.length) * 100}%`;
 
             let checked = 0;
@@ -233,7 +263,7 @@ export function initSosModule() {
                     item.classList.add("checked");
                     checked++;
                     if (isSoundEnabled()) SoundFX.click();
-                    if (checked >= s.n) el.sosNextBtn.disabled = false;
+                    if (checked >= s.n) el.sosNextBtn.textContent = "Siguiente";
                 };
 
                 item.onclick = activateItem;
@@ -263,10 +293,15 @@ export function initSosModule() {
         el.sosNextBtn.style.display = "none";
 
         const cats = [
-            { name: "Frutas", items: ["Manzana", "Pera", "Mango", "Fresa"], deco: ["Perro", "Coche", "Azul"] },
-            { name: "Colores", items: ["Rojo", "Verde", "Azul", "Amarillo"], deco: ["Lunes", "Sal", "Gato"] }
+            { name: "Frutas", items: ["Manzana", "Pera", "Mango", "Fresa", "Papaya"], deco: ["Perro", "Coche", "Lunes", "Mesa"] },
+            { name: "Colores", items: ["Rojo", "Verde", "Azul", "Amarillo", "Morado"], deco: ["Silla", "Sal", "Gato", "Lluvia"] },
+            { name: "Animales", items: ["Venado", "Colibrí", "Tortuga", "Zorro", "Ballena"], deco: ["Pan", "Libro", "Río", "Jueves"] },
+            { name: "Cosas de cocina", items: ["Cuchara", "Olla", "Plato", "Sartén", "Taza"], deco: ["Nube", "Zapato", "León", "Verde"] },
+            { name: "Cosas del bosque", items: ["Musgo", "Pino", "Hoja", "Raíz", "Hongo"], deco: ["Teclado", "Reloj", "Avión", "Jabón"] }
         ];
-        const cat = cats[Math.floor(Math.random() * cats.length)];
+        // Repetir la técnica trae otra categoría.
+        lastCategory = (lastCategory + 1 + Math.floor(Math.random() * (cats.length - 1))) % cats.length;
+        const cat = cats[lastCategory];
         document.getElementById("categoriesTitle").textContent = cat.name;
         const container = document.getElementById("bubblesContainer");
         container.innerHTML = "";
@@ -274,12 +309,10 @@ export function initSosModule() {
         let found = 0;
         const allWords = [...cat.items, ...cat.deco].sort(() => Math.random() - 0.5);
 
-        // Create all bubbles first, then position after DOM paint
-        const bubbles = allWords.map(text => {
-            const b = document.createElement("div");
+        allWords.forEach(text => {
+            const b = document.createElement("button");
+            b.type = "button";
             b.className = "bubble";
-            b.setAttribute("role", "button");
-            b.setAttribute("tabindex", "0");
             b.textContent = text;
             
             const activateBubble = () => {
@@ -287,50 +320,17 @@ export function initSosModule() {
                 if (cat.items.includes(text)) {
                     b.classList.add("burst", "correct");
                     found++;
+                    el.sosProgressBar.style.width = `${(found / cat.items.length) * 100}%`;
                     if (isSoundEnabled()) SoundFX.click();
-                    if (found >= cat.items.length) finishSos();
+                    if (found >= cat.items.length) trackTimer(setTimeout(finishSos, 350));
                 } else {
-                    gsap.to(b, { x: 5, duration: 0.1, repeat: 3, yoyo: true });
+                    if (!prefersReducedMotion()) gsap.fromTo(b, { x: 0 }, { x: 5, duration: 0.08, repeat: 3, yoyo: true, clearProps: "transform" });
                 }
             };
 
             b.onclick = activateBubble;
-            b.onkeydown = (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    activateBubble();
-                }
-            };
+            b.style.setProperty("--delay", `${(-Math.random() * 4).toFixed(2)}s`);
             container.appendChild(b);
-            return b;
-        });
-
-        // Position after paint so offsetWidth/offsetHeight are known
-        requestAnimationFrame(() => {
-            const cW = container.offsetWidth;
-            const cH = container.offsetHeight;
-            const placed = [];
-
-            bubbles.forEach(b => {
-                const bW = b.offsetWidth || 80;
-                const bH = b.offsetHeight || 36;
-                let attempts = 0;
-                let x, y, ok;
-
-                do {
-                    x = Math.random() * Math.max(4, cW - bW - 8) + 4;
-                    y = Math.random() * Math.max(4, cH - bH - 8) + 4;
-                    ok = placed.every(p =>
-                        Math.abs(p.x - x) > (p.w + bW) / 2 + 6 ||
-                        Math.abs(p.y - y) > (p.h + bH) / 2 + 6
-                    );
-                    attempts++;
-                } while (!ok && attempts < 30);
-
-                b.style.left = `${x}px`;
-                b.style.top = `${y}px`;
-                placed.push({ x, y, w: bW, h: bH });
-            });
         });
     });
 
@@ -342,6 +342,7 @@ export function initSosModule() {
         el.sosNextBtn.textContent = "Terminar";
         el.sosNextBtn.onclick = finishSos;
 
+        const HEEL_BEATS = 60;
         let beat = 0;
         const t = trackTimer(setInterval(() => {
             if (el.sosOverlay.hidden || document.getElementById("heelStep").style.display === "none") {
@@ -350,22 +351,28 @@ export function initSosModule() {
             }
             beat++;
             const isLeft = beat % 2 !== 0;
-            document.getElementById("metronomeBeat").className = `metronome-beat ${isLeft ? "beat-left" : "beat-right"}`;
-            document.getElementById("metronomeText").textContent = isLeft ? "Uno..." : "Dos...";
-            if (navigator.vibrate) navigator.vibrate(50);
+            document.getElementById("metronomeBeat").className = `metronome-feet ${isLeft ? "beat-left" : "beat-right"}`;
+            document.getElementById("metronomeText").textContent = isLeft ? "Izquierdo" : "Derecho";
+            navigator.vibrate?.(50);
+            el.sosProgressBar.style.width = `${(beat / HEEL_BEATS) * 100}%`;
+            if (beat >= HEEL_BEATS) finishSos();
         }, 1000));
     });
 
     // TIP / DBT Buttons
-    const runTimerStep = (title, icon, hint, seconds) => {
+    const runTimerStep = (title, icon, hint, seconds, pacer = null) => {
         resetOverlay();
         el.sosModalTitle.textContent = title;
         document.getElementById("sosIcon").innerHTML = icon;
         document.getElementById("sosIllustration").style.display = "block";
         el.sosCountdown.style.display = "flex";
         document.getElementById("genericStep").style.display = "block";
-        document.getElementById("sosStepTitle").textContent = "Mantén el enfoque";
+        document.getElementById("sosStepTitle").textContent = title === "Respiración" ? "Sigue el círculo" : "Quédate con esto";
         document.getElementById("sosStepHint").textContent = hint;
+        if (pacer) {
+            document.getElementById("sosIllustration").style.display = "none";
+            startPacer(pacer);
+        }
         // Sin esto el botón decía "Siguiente" pero no hacía nada durante el temporizador.
         el.sosNextBtn.textContent = "Terminar";
         el.sosNextBtn.onclick = finishSos;
@@ -387,7 +394,10 @@ export function initSosModule() {
 
     document.getElementById("tipTempBtn")?.addEventListener("click", () => runTimerStep("Temperatura", renderIcon("thermometer", { size: 36 }), "Aplica frío moderado en rostro o manos.", 30));
     document.getElementById("tipExerciseBtn")?.addEventListener("click", () => runTimerStep("Intensidad", renderIcon("activity", { size: 36 }), "Realiza 60 segundos de movimiento activo o estiramiento.", 60));
-    document.getElementById("tipBreathBtn")?.addEventListener("click", () => runTimerStep("Respiración", renderIcon("wind", { size: 36 }), "Inhala 4s y exhala 6s pausadamente para activar el parasimpático.", 60));
+    document.getElementById("tipBreathBtn")?.addEventListener("click", () => runTimerStep("Respiración", renderIcon("wind", { size: 36 }), "Deja que la exhalación sea más larga que la inhalación.", 60, [
+        { label: "Inhala", seconds: 4, scale: 1 },
+        { label: "Exhala", seconds: 6, scale: 0.6 }
+    ]));
 
     // Mental Loop Interventions
     document.getElementById("actSosBtn")?.addEventListener("click", () =>
@@ -399,25 +409,36 @@ export function initSosModule() {
 
     document.getElementById("tipRelaxBtn")?.addEventListener("click", () => {
         resetOverlay();
-        el.sosModalTitle.textContent = "Relajación Muscular";
+        el.sosModalTitle.textContent = "Relajación muscular";
+        const TENSE = 5, RELEASE = 10;
         const steps = [
-            { title: "Manos", text: "Aprieta los puños fuerte." },
+            { title: "Manos", text: "Cierra los puños con fuerza, sin que duela." },
             { title: "Hombros", text: "Súbelos hacia las orejas." },
-            { title: "Pies", text: "Encoge los dedos de los pies." }
+            { title: "Cara", text: "Frunce frente, ojos y nariz." },
+            { title: "Abdomen", text: "Apriétalo como si fueras a cargar algo." },
+            { title: "Pies", text: "Encoge los dedos contra el suelo." }
         ];
-        let idx = 0;
-        const load = () => {
-            document.getElementById("genericStep").style.display = "block";
+        document.getElementById("genericStep").style.display = "block";
+        let idx = -1;
+        let left = 0;
+        const next = () => {
+            idx++;
+            if (idx >= steps.length) { finishSos(); return; }
+            left = TENSE + RELEASE;
             document.getElementById("sosStepTitle").textContent = steps[idx].title;
             document.getElementById("sosStepHint").textContent = steps[idx].text;
             el.sosProgressBar.style.width = `${(idx / steps.length) * 100}%`;
+            startPacer([
+                { label: "Tensa", seconds: TENSE, scale: 1 },
+                { label: "Suelta despacio", seconds: RELEASE, scale: 0.6 }
+            ]);
         };
-        load();
-        el.sosNextBtn.onclick = () => {
-            idx++;
-            if (idx < steps.length) load();
-            else finishSos();
-        };
+        next();
+        trackTimer(setInterval(() => {
+            left--;
+            if (left <= 0) next();
+        }, 1000));
+        el.sosNextBtn.onclick = next;
     });
 
     document.getElementById("closeSosOverlay")?.addEventListener("click", closeOverlay);

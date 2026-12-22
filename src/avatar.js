@@ -37,7 +37,6 @@ export const CompassAvatar = (function () {
         const root = document.getElementById("avatarRoot");
         if (!box || !root) return;
 
-        root.classList.add("walking");
         compass = document.getElementById("compass");
         initBlinkEffect();
         bubble = document.getElementById("avatarBubble");
@@ -69,11 +68,6 @@ export const CompassAvatar = (function () {
             localStorage.setItem("vv_avatar_hidden", isHidden ? "false" : "true");
             updateVisibility();
         });
-
-        // Add micro-animation with GSAP (disabled if reduced motion preferred)
-        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            gsap.to(box, { y: -5, duration: 2, repeat: -1, yoyo: true, ease: "sine.inOut" });
-        }
 
         // Minimization logic
         const toggleBtn = document.getElementById("toggleAvatarBtn");
@@ -142,6 +136,9 @@ export const CompassAvatar = (function () {
         document.addEventListener("focusin", (e) => {
             if (e.target.matches("input, textarea, select")) dismissBubble();
         });
+        // Un comentario pertenece a la ventana donde nació: no viaja a la siguiente.
+        document.querySelector(".tabs")?.addEventListener("click", dismissBubble);
+        document.getElementById("menuToggleBtn")?.addEventListener("click", dismissBubble);
 
         window.addEventListener("scroll", () => {
             if (bubble?.classList.contains("show")) dismissBubble();
@@ -184,9 +181,11 @@ export const CompassAvatar = (function () {
 
         if (bubbleText) bubbleText.textContent = text;
         if (bubble) {
+            // En el teléfono el globo ocupa la cabecera: si estaba replegada, vuelve con él.
+            document.querySelector("header")?.classList.remove("header-hidden");
             bubble.classList.add("show");
             const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            gsap.fromTo(bubble, { scale: reduced ? 1 : 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: reduced ? 0 : 0.3, ease: "back.out(1.7)" });
+            gsap.fromTo(bubble, { scale: reduced ? 1 : 0.8, opacity: 0, y: 0 }, { scale: 1, opacity: 1, y: 0, duration: reduced ? 0 : 0.3, ease: "back.out(1.7)" });
 
             clearTimeout(speakTimer);
             speakTimer = setTimeout(() => {

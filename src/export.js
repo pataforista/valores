@@ -3,7 +3,7 @@
 import { getActiveValues } from "./values.js";
 import { getBullseye } from "./bullseye.js";
 import { getCommittedActions } from "./ui_path.js";
-import { copyToClipboard, toast, AREA_LABELS, formatDateText, showConfirmModal, showCopyFallbackModal } from "./utils.js";
+import { LS, safeJSONParse, copyToClipboard, toast, AREA_LABELS, formatDateText, showConfirmModal, showCopyFallbackModal } from "./utils.js";
 import { SoundFX } from "./audio.js";
 
 export async function runExport() {
@@ -52,9 +52,26 @@ export async function runExport() {
         });
     }
 
+    const exposures = safeJSONParse(localStorage.getItem(LS.exposureLog), []);
+    if (exposures.length > 0) {
+        text += "\nPrácticas de exposición:\n";
+        exposures.forEach(e => {
+            text += `- ${formatDateText(e.date)}: ${e.situation} (valor: ${e.value}). Bloqueo ${e.interferenceBefore} -> ${e.interferenceAfter} de 100.\n`;
+            if (e.reflection) text += `  Aprendizaje: ${e.reflection}\n`;
+        });
+    }
+
+    const reflections = safeJSONParse(localStorage.getItem(LS.leavesLog), []);
+    if (reflections.length > 0) {
+        text += "\nReflexiones de Hojas en el Agua:\n";
+        reflections.forEach(r => {
+            text += `- ${formatDateText(r.date)}: ${[r.contexto, r.aprendizaje, r.accion].filter(Boolean).join(" / ")}\n`;
+        });
+    }
+
     const confirmed = await showConfirmModal(
         "Copiar Resumen para Terapeuta",
-        "El texto se copiará al portapapeles de tu dispositivo. Ten en cuenta que otros teclados o aplicaciones podrían tener acceso a él. ¿Deseas continuar?",
+        "Incluye tus valores, Diana, pasos, exposiciones y reflexiones. Se copiará al portapapeles de tu dispositivo: ten en cuenta que otros teclados o aplicaciones podrían tener acceso a él. ¿Deseas continuar?",
         { okText: "Copiar al portapapeles", cancelText: "Cancelar", isDanger: false }
     );
     if (!confirmed) return;

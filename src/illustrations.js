@@ -1,5 +1,8 @@
 "use strict";
 
+import { AREA_LABELS } from "./utils.js";
+import { valuesData } from "./values.js";
+
 export const DOMAIN_ILLUSTRATIONS = {
     work: `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M20 80L50 20L80 80H20Z" fill="var(--primary)" fill-opacity="0.1" stroke="var(--primary)" stroke-width="2"/>
@@ -24,16 +27,9 @@ export const DOMAIN_ILLUSTRATIONS = {
     </svg>`
 };
 
-export function getDomainForValue(name) {
-    const n = name.toLowerCase();
-    const work = ["industria", "poder", "habilidad", "responsabilidad", "orden", "independencia", "conformidad", "contribución"];
-    const rel = ["amor", "compasión", "intimidad", "romance", "perdón", "amabilidad", "cooperación", "asertividad", "conexión", "respeto", "confianza", "reciprocidad", "apoyo"];
-    const growth = ["fitness", "mindfulness", "curiosidad", "coraje", "flexibilidad", "autoconciencia", "autocuidado", "autodesarrollo", "autocontrol", "desafío", "espiritualidad", "paciencia", "persistencia", "aceptación", "autenticidad", "belleza", "mente abierta"];
-    const leisure = ["aventura", "humor", "diversión", "placer", "sensualidad", "sexualidad", "emoción", "libertad", "creatividad", "estímulo", "igualdad", "equidad", "justicia", "gratitud"];
-
-    if (work.some(k => n.includes(k))) return "work";
-    if (rel.some(k => n.includes(k))) return "rel";
-    if (growth.some(k => n.includes(k))) return "growth";
-    if (leisure.some(k => n.includes(k))) return "leisure";
-    return "growth"; // Default
+/** Área de un valor: la suya o, en valores propios antiguos sin área, la del valor del mazo que su nombre contiene. */
+export function getDomainOf(value) {
+    if (AREA_LABELS[value?.domain]) return value.domain;
+    const name = (value?.name || "").toLowerCase();
+    return valuesData.find(v => AREA_LABELS[v.domain] && name.includes(v.name.toLowerCase()))?.domain || "growth";
 }

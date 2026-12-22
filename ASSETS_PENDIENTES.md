@@ -1,0 +1,35 @@
+# Registro de assets
+
+Lo que falta por crear y lo que ya está dibujado con código. La app funciona sin las pendientes.
+
+**Criterios comunes**
+- Estilo: ilustración suave, contorno fino, paleta pastel de `style.css` (`--pastel-*`, `--ink-*`).
+- Sin texto dentro de la imagen. Fondo transparente, salvo los que se indican.
+- Deben leerse sobre tema claro y oscuro.
+- Al añadir un archivo: guardarlo en `assets/` y listarlo en `ASSETS` de `sw.js` (con nueva versión de caché) para que funcione sin conexión.
+
+## Pendientes
+
+| ID | Pieza | Formato y tamaño | Dónde se conecta |
+| --- | --- | --- | --- |
+| AREA-01 a 04 | Redibujar los iconos de Trabajo, Relaciones, Crecimiento y Ocio: los actuales son PNG detallados que a 22 px no se distinguen. Silueta simple, un color por área (`--area-*`) | SVG 24×24 | `src/bullseye.js`, `injectIcons()` |
+| AUDIO-01 | Arroyo suave en bucle, opcional y apagado por defecto | OGG y M4A, 30–60 s, menos de 500 KB | Nuevo control en Hojas |
+
+## Resueltos con dibujo en código
+
+Se pueden usar tal cual. Si algún día hay arte propio, se sustituye en el lugar indicado.
+
+| ID | Pieza | Dónde vive | Medida si se sustituye |
+| --- | --- | --- | --- |
+| HOJA-01 a 04 | Hojas del arroyo; la 04 es la del pensamiento que regresa. Centro despejado para el texto | `src/art.js` | 480×216 |
+| RAMA-01 | Rama de las orillas | `src/art.js` | 270×78 |
+| RIO-01 | Orillas con pasto y piedras, repetibles; en tema oscuro se atenúan | `assets/orilla.svg` | 300×30 |
+| MIEDO-01 y 02 | El monstruo y la cuerda; pasajeros en el autobús | `src/scenes.js` | 240×150 |
+| INTRO-01 a 05 | Una escena por pantalla de bienvenida | `src/scenes.js` | 240×150 |
+| VACIO-01 a 03 | Estados vacíos de Top 10, Sendero y Miedos | `src/scenes.js` | 240×90 |
+| BRUJULA-01 | Poses: escucha, saludo y sorpresa | `#avatarBox` en `index.html` | Mismas capas |
+| LOGRO-01 a 08 | Icono y color por logro; candado si está pendiente | `src/achievements.js` | 40×40 |
+| SOS-01 | Pies con el talón que se ilumina | `.foot` en `style.css` | 100×110 |
+| HOJA-05 | Hojas de la celebración | `src/achievements.js` | 24×24 |
+
+Antes de usar cualquier recurso de terceros, anotar aquí autoría y licencia.

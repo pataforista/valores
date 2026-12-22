@@ -233,7 +233,9 @@ test.describe('Valores del Valle - Smoke Tests', () => {
     await page.locator('#actionDesc').fill('Caminar 20 minutos escuchando música');
     await page.locator('#actionDate').fill('2026-12-31T10:00');
 
-    // Marcar criterios SMART requeridos
+    // La lista SMART es opcional y va plegada; valor y fecha marcan M y T solos.
+    await expect(page.locator('#smartStatusSummary')).toHaveText('2 de 5');
+    await page.click('#smartAccordion > summary');
     await page.locator('#smartSpecific').check();
     await page.locator('#smartMeaningful').check();
     await page.locator('#smartAdaptive').check();
@@ -290,7 +292,7 @@ test.describe('Valores del Valle - Smoke Tests', () => {
   test('debe abrir menú, glosario, cambiar tema y sonido sin errores', async ({ page }) => {
     await preparePage(page);
 
-    // Por debajo de 1500px el menú de acciones secundarias vive colapsado
+    // El menú de acciones secundarias vive colapsado
     // detrás del botón "⋯"; cada clic en un .menu-item lo vuelve a cerrar,
     // así que hay que reabrirlo antes de cada acción.
     const menuToggleBtn = page.locator('#menuToggleBtn');

@@ -89,12 +89,14 @@ test.describe('Valores del Valle - Regresiones', () => {
       localStorage.removeItem('vv_myValues_v1');
     });
     await page.reload();
+    await page.click('#tab-values'); // la recarga conserva la pestaña de Miedos
     await page.waitForSelector('.card-container');
     await expect(page.locator('#active-list .rank-item')).toHaveCount(0);
 
     await page.setInputFiles('#restoreBackupInput', file);
     await page.locator('button:visible', { hasText: /^Restaurar$/ }).last().click();
     await page.waitForEvent('load');
+    await page.click('#tab-values');
     await page.waitForSelector('.card-container');
     await expect(page.locator('#active-list .rank-item')).toHaveCount(2);
     await page.click('#tab-exposure');

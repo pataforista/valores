@@ -1,6 +1,6 @@
 "use strict";
 
-import { LS, toast, safeJSONParse, attachModalKeyboard, showConfirmModal } from "./utils.js";
+import { LS, toast, safeJSONParse, attachModalKeyboard, showConfirmModal, prefersReducedMotion } from "./utils.js";
 import { SoundFX, toggleSound, isSoundEnabled } from "./audio.js";
 import { initBullseye, refreshChart } from "./bullseye.js";
 import { CompassAvatar } from "./avatar.js";
@@ -15,10 +15,11 @@ import { initOfflineIndicator } from "./offlineIndicator.js";
 import { initOnboarding, showOnboarding } from "./onboarding.js";
 import { initGlossaryButton } from "./glossary.js";
 import { initLeavesModule } from "./leaves.js";
+import { initGuide, showGuide } from "./guide.js";
 
 import { el } from "./dom.js";
 
-async function init() {
+function init() {
     console.log("[INIT] Iniciando carga de la aplicación...");
     const runSafe = (name, fn) => {
         try {
@@ -35,16 +36,9 @@ async function init() {
     // Audio context is initialized lazily inside audio.js to respect user-gesture policies
     runSafe("Sound Toggle", initSoundToggle);
     
-    // Diana (radar chart)
-    try {
-        console.log("[INIT] Cargando Diana...");
-        await initBullseye();
-    } catch (err) {
-        console.error("[INIT] Error en Diana:", err);
-    }
-    
     runSafe("Compass Avatar", () => CompassAvatar.init());
     runSafe("Values Module", initValuesModule);
+    runSafe("Diana", initBullseye);
     runSafe("Path Module", initPathModule);
     runSafe("Exposure Module", initExposureModule);
     runSafe("SOS Module", initSosModule);
@@ -63,6 +57,7 @@ async function init() {
     runSafe("Onboarding", initOnboarding);
     runSafe("Glossary Button", initGlossaryButton);
     runSafe("Leaves Module", initLeavesModule);
+    runSafe("Guide", initGuide);
     console.log("[INIT] Aplicación cargada exitosamente.");
 }
 
@@ -105,7 +100,7 @@ function initHeaderMenu() {
     toggleBtn.addEventListener("click", toggleMenu);
 
     document.addEventListener("click", (e) => {
-        if (!menu.contains(e.target) && e.target !== toggleBtn) {
+        if (!menu.contains(e.target) && !toggleBtn.contains(e.target)) {
             hideMenu();
         }
     });
@@ -116,6 +111,19 @@ function initHeaderMenu() {
             hideMenu();
             toggleBtn.focus();
         }
+    });
+
+    // role="menu": las flechas recorren las opciones.
+    menu.addEventListener("keydown", (e) => {
+        const items = [...menu.querySelectorAll(".menu-item")];
+        const i = items.indexOf(document.activeElement);
+        const to = { ArrowDown: (i + 1) % items.length, ArrowUp: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[e.key];
+        if (to === undefined) {
+            if (e.key === "Tab") hideMenu();
+            return;
+        }
+        e.preventDefault();
+        items[to].focus();
     });
 
     menu.addEventListener("click", (e) => {
@@ -230,6 +238,7 @@ function initBackupSystem() {
             actions: safeJSONParse(localStorage.getItem(LS.actions), []),
             exposureItems: safeJSONParse(localStorage.getItem(LS.exposureItems), []),
             exposureLog: safeJSONParse(localStorage.getItem(LS.exposureLog), []),
+            leavesLog: safeJSONParse(localStorage.getItem(LS.leavesLog), []),
             achievements: safeJSONParse(localStorage.getItem(LS.achievements), []),
             totalActionsDone: Number(localStorage.getItem(LS.totalActionsDone)) || 0,
             leavesGrounding: safeJSONParse(localStorage.getItem(LS.leavesGrounding), {}),
@@ -310,7 +319,7 @@ function initBackupSystem() {
             hasAnyValidKey = true;
         }
 
-        for (const key of ["exposureItems", "exposureLog"]) {
+        for (const key of ["exposureItems", "exposureLog", "leavesLog"]) {
             if (data[key] !== undefined) {
                 if (!Array.isArray(data[key])) return false;
                 if (!data[key].every(x => x && typeof x === "object")) return false;
@@ -342,6 +351,7 @@ function initBackupSystem() {
                     if (data.values) localStorage.setItem(LS.values, JSON.stringify(data.values));
                     if (data.exposureItems) localStorage.setItem(LS.exposureItems, JSON.stringify(data.exposureItems));
                     if (data.exposureLog) localStorage.setItem(LS.exposureLog, JSON.stringify(data.exposureLog));
+                    if (data.leavesLog) localStorage.setItem(LS.leavesLog, JSON.stringify(data.leavesLog));
                     if (data.achievements) localStorage.setItem(LS.achievements, JSON.stringify(data.achievements));
                     if (typeof data.totalActionsDone === "number") localStorage.setItem(LS.totalActionsDone, String(data.totalActionsDone));
                     if (data.leavesGrounding && typeof data.leavesGrounding === "object") localStorage.setItem(LS.leavesGrounding, JSON.stringify(data.leavesGrounding));
@@ -405,6 +415,7 @@ function initInstallPrompt() {
 function initIntro() {
     const helpBtn = document.getElementById("helpBtn");
     helpBtn?.addEventListener("click", () => {
+        showGuide();
         showOnboarding();
     });
 }
@@ -520,6 +531,7 @@ function initTabs() {
         }
         scrollMemory.set(current, window.scrollY);
         const prev = views[current];
+        const direction = i > current ? 1 : -1;
 
         tabs.forEach((t, j) => {
             if (!t) return;
@@ -556,13 +568,14 @@ function initTabs() {
 
         // Una sola transición, breve y sin escala (la escala desenfocaba el texto).
         if (views[i]) {
-            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const reduced = prefersReducedMotion();
+            // Entra desde el lado de su pestaña: el movimiento dice hacia dónde fuiste.
             gsap.fromTo(views[i],
-                { opacity: 0, y: reduced ? 0 : 6 },
+                { opacity: 0, x: reduced ? 0 : direction * 14 },
                 {
                     opacity: 1,
-                    y: 0,
-                    duration: reduced ? 0 : 0.18,
+                    x: 0,
+                    duration: reduced ? 0 : 0.22,
                     ease: "power2.out",
                     clearProps: "opacity,transform",
                     onComplete: () => {
@@ -608,7 +621,8 @@ function initTheme() {
     const updateThemeBtn = (dark) => {
         if (!el.themeBtn) return;
         el.themeBtn.setAttribute("aria-label", dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
-        el.themeBtn.setAttribute("aria-pressed", dark ? "true" : "false");
+        const label = document.getElementById("themeBtnText");
+        if (label) label.textContent = dark ? "Modo claro" : "Modo oscuro";
     };
 
     if (isDark) {
@@ -629,7 +643,8 @@ function initSoundToggle() {
         if (!el.soundBtn) return;
         el.soundBtn.classList.toggle("muted", !enabled);
         el.soundBtn.setAttribute("aria-label", enabled ? "Silenciar sonido" : "Activar sonido");
-        el.soundBtn.setAttribute("aria-pressed", enabled ? "true" : "false");
+        const label = document.getElementById("soundBtnText");
+        if (label) label.textContent = enabled ? "Silenciar sonidos" : "Activar sonidos";
     };
     updateIcon(isSoundEnabled());
 
