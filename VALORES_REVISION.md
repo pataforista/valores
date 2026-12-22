@@ -2,12 +2,13 @@
 
 La fuente es `src/values.js`; este documento sirve para revisarla. La columna «Decisión» queda libre: mantener, ajustar o quitar.
 
-## Mazo actual (58)
+## Mazo actual (62)
 
-### Trabajo / Educación (8)
+### Trabajo / Educación (9)
 
 | Valor | Definición | Cambio en esta revisión | Decisión |
 | --- | --- | --- | --- |
+| Aprendizaje | Estudiar y entender cosas nuevas por el gusto de saber. | Añadido | |
 | Conformidad | Ser respetuoso y obediente de las reglas y obligaciones. |  | |
 | Contribución | Contribuir, ayudar o hacer una diferencia positiva para mí o para los demás. |  | |
 | Habilidad | Practicar y mejorar continuamente mis habilidades. |  | |
@@ -17,16 +18,18 @@ La fuente es `src/values.js`; este documento sirve para revisarla. La columna «
 | Poder | Influir fuertemente o liderar (tomar el cargo, organizar). |  | |
 | Responsabilidad | Rendir cuentas de mis acciones. |  | |
 
-### Relaciones (20)
+### Relaciones (22)
 
 | Valor | Definición | Cambio en esta revisión | Decisión |
 | --- | --- | --- | --- |
 | Amabilidad | Tratar a los demás con calidez y cortesía. | Definición nueva | |
+| Amistad | Dedicar tiempo y presencia a mis amistades. | Añadido | |
 | Amor | Actuar con amor o cariño hacia mí mismo o los demás. |  | |
 | Apoyo | Ser útil, alentador y estar disponible para mí o para los demás. |  | |
 | Asertividad | Defender respetuosamente mis derechos y pedir lo que quiero. |  | |
 | Bondad | Hacer el bien con gestos concretos, aunque nadie los note. | Definición nueva; antes en Crecimiento | |
 | Compasión | Acercarme al sufrimiento, propio o ajeno, con deseo de aliviarlo. | Definición nueva | |
+| Comunidad | Participar y colaborar con el lugar o grupo al que pertenezco. | Añadido | |
 | Conexión | Participar plenamente en lo que hago y estar presente con los demás. |  | |
 | Confiabilidad | Ser leal y sincero, y cumplir lo que digo. | Antes «Confianza»; definición afinada | |
 | Cooperación | Ser cooperativo y colaborador con los demás. |  | |
@@ -67,12 +70,13 @@ La fuente es `src/values.js`; este documento sirve para revisarla. La columna «
 | Salud física | Cuidar mi cuerpo con movimiento, descanso y alimentación. | Antes «Fitness»; definición nueva | |
 | Seguridad | Asegurar, proteger o garantizar mi seguridad o la de otros. |  | |
 
-### Ocio / Tiempo libre (10)
+### Ocio / Tiempo libre (11)
 
 | Valor | Definición | Cambio en esta revisión | Decisión |
 | --- | --- | --- | --- |
 | Aventura | Explorar lugares, ideas o experiencias desconocidas. | Definición nueva | |
 | Creatividad | Ser creativo o innovador. |  | |
+| Descanso | Darme pausas sin tener que ganármelas. | Añadido | |
 | Diversión | Jugar, reír y disfrutar sin otro propósito. | Definición nueva | |
 | Emoción | Buscar experiencias intensas que me hagan sentir con vida. | Definición nueva | |
 | Estímulo | Alentar y recompensar el comportamiento que valoro en mí o en otros. |  | |
@@ -82,24 +86,20 @@ La fuente es `src/values.js`; este documento sirve para revisarla. La columna «
 | Sensualidad | Disfrutar experiencias que estimulan los cinco sentidos. |  | |
 | Sexualidad | Explorar o expresar mi sexualidad. |  | |
 
-## Candidatos para ampliar (16, sin aplicar)
+## Candidatos para ampliar (12, sin aplicar)
 
 | Valor | Definición propuesta | Área | Qué aporta o con qué podría solaparse | Decisión |
 | --- | --- | --- | --- | --- |
-| Aprendizaje | Estudiar y entender cosas nuevas por el gusto de saber. | Trabajo / Educación | La parte de educación casi no tiene valores propios. Cerca de Curiosidad | |
 | Excelencia | Poner cuidado en hacer bien lo que hago. | Trabajo / Educación | Calidad del trabajo. Vigilar que no se lea como perfeccionismo | |
 | Integridad | Actuar igual cuando me ven y cuando no. | Trabajo / Educación | Coherencia ética. Cerca de Honestidad | |
 | Servicio | Poner mi trabajo al servicio de otras personas. | Trabajo / Educación | Vocación. Cerca de Contribución | |
 | Escucha | Prestar atención completa a lo que otra persona dice. | Relaciones | Conducta concreta, fácil de convertir en un paso | |
 | Familia | Cuidar los lazos con quienes considero mi familia. | Relaciones | Nombra algo que muchas personas buscan. Es un ámbito además de un valor | |
-| Amistad | Dedicar tiempo y presencia a mis amistades. | Relaciones | El mazo no nombra la amistad | |
-| Comunidad | Participar y colaborar con el lugar o grupo al que pertenezco. | Relaciones | Vida colectiva, hoy ausente. Cerca de Cooperación | |
 | Raíces | Mantener vivas las costumbres y la historia de donde vengo. | Relaciones | Identidad cultural y tradición | |
 | Serenidad | Responder con calma en lugar de reaccionar de inmediato. | Crecimiento / Salud | Cuidar que no se lea como «no sentir». Cerca de Autocontrol | |
 | Sencillez | Vivir con lo necesario y dejar lo que me sobra. | Crecimiento / Salud | Relación con el consumo y el tiempo | |
 | Esperanza | Seguir dando pasos hacia un futuro que me importa. | Crecimiento / Salud | Definida como acción, no como ánimo. Cerca de Persistencia | |
 | Sabiduría | Decidir con lo que he aprendido de mi experiencia. | Crecimiento / Salud | Juicio y perspectiva | |
-| Descanso | Darme pausas sin tener que ganármelas. | Ocio / Tiempo libre | Ocio sin productividad. Cerca de Autocuidado | |
 | Naturaleza | Pasar tiempo con la tierra, las plantas y los animales. | Ocio / Tiempo libre | Vínculo con el entorno. Cerca de Cuidado | |
 | Asombro | Detenerme ante lo que me maravilla. | Ocio / Tiempo libre | Experiencia estética y contemplación. Cerca de Belleza | |
 
@@ -115,5 +115,5 @@ La fuente es `src/values.js`; este documento sirve para revisarla. La columna «
 ## Al aplicar cambios
 
 - No reutilizar ni cambiar los `id`: la selección guardada depende de ellos.
-- Los valores propios reciben el siguiente `id` libre (desde 59). Antes de añadir valores al mazo hay que reservar un rango separado para que no choquen.
+- Rangos de `id`: 1–58 mazo original, 1001 en adelante ampliaciones, 100000 en adelante valores propios (los creados antes de esta versión van desde 59).
 - Si un valor cambia de nombre, añadirlo a `RENAMED` en `src/values.js` para conservar los pasos y exposiciones ya guardados.

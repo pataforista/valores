@@ -1,7 +1,7 @@
 "use strict";
 
 import { el } from "./dom.js";
-import { valuesData, getActiveValues, setActiveValues, MAX_VALUES, computeNextCustomId } from "./values.js";
+import { valuesData, getActiveValues, setActiveValues, MAX_VALUES, computeNextCustomId, isCustomValue } from "./values.js";
 import { SoundFX } from "./audio.js";
 import { escapeHTML, toast, LS, safeJSONParse, showPromptModal, showConfirmModal, prefersReducedMotion, normalizeText } from "./utils.js";
 import { renderActionValueOptions, syncActionValueRename } from "./ui_path.js";
@@ -201,7 +201,7 @@ function revealCard(id) {
 
 function buildCard(v, activeIds) {
     const isSelected = activeIds.includes(v.id);
-    const isCustom = v.id > 58;
+    const isCustom = isCustomValue(v);
 
     const card = document.createElement("div");
     card.className = "card-container";

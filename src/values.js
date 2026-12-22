@@ -1,6 +1,6 @@
 "use strict";
 
-import { safeJSONParse, LS, emitDataChange } from "./utils.js";
+import { safeJSONParse, LS, emitDataChange, normalizeText } from "./utils.js";
 
 export const valuesData = [
     { id: 1, name: "Aceptación", domain: "growth", def: "Estar abierto y aceptarme a mí mismo, a los demás, a la vida, etc." },
@@ -60,14 +60,30 @@ export const valuesData = [
     { id: 55, name: "Espiritualidad", domain: "growth", def: "Conectarme con cosas más grandes que yo." },
     { id: 56, name: "Habilidad", domain: "work", def: "Practicar y mejorar continuamente mis habilidades." },
     { id: 57, name: "Apoyo", domain: "rel", def: "Ser útil, alentador y estar disponible para mí o para los demás." },
-    { id: 58, name: "Confiabilidad", domain: "rel", def: "Ser leal y sincero, y cumplir lo que digo." }
+    { id: 58, name: "Confiabilidad", domain: "rel", def: "Ser leal y sincero, y cumplir lo que digo." },
+    // Ampliaciones: del 1001 en adelante. Del 59 al 1000 puede haber valores propios ya guardados.
+    { id: 1001, name: "Amistad", domain: "rel", def: "Dedicar tiempo y presencia a mis amistades." },
+    { id: 1002, name: "Comunidad", domain: "rel", def: "Participar y colaborar con el lugar o grupo al que pertenezco." },
+    { id: 1003, name: "Aprendizaje", domain: "work", def: "Estudiar y entender cosas nuevas por el gusto de saber." },
+    { id: 1004, name: "Descanso", domain: "leisure", def: "Darme pausas sin tener que ganármelas." }
 ];
+
+const LAST_ORIGINAL_ID = 58;
+const FIRST_CUSTOM_ID = 100000;
+const deckIds = new Set(valuesData.map(v => v.id));
+
+/** ¿Lo creó la persona? Solo esos valores se pueden editar o eliminar. */
+export const isCustomValue = (value) => !deckIds.has(value.id);
 
 valuesData.sort((a, b) => a.name.localeCompare(b.name));
 
 const customValues = safeJSONParse(localStorage.getItem(LS.customValues), []);
 if (Array.isArray(customValues) && customValues.length > 0) {
-    valuesData.push(...customValues.filter(v => v?.id && v?.name && v?.def));
+    const own = customValues.filter(v => v?.id && v?.name && v?.def);
+    // Si alguien ya había creado, p. ej., «Amistad», manda la suya: no se repite en el mazo.
+    const ownNames = new Set(own.map(v => normalizeText(v.name)));
+    const deck = valuesData.filter(v => v.id <= LAST_ORIGINAL_ID || !ownNames.has(normalizeText(v.name)));
+    valuesData.splice(0, valuesData.length, ...deck, ...own);
     valuesData.sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -114,5 +130,5 @@ export function setActiveValues(v) {
 
 export function computeNextCustomId() {
     const ids = valuesData.map(v => v.id).filter(id => Number.isFinite(id));
-    return Math.max(...ids) + 1;
+    return Math.max(FIRST_CUSTOM_ID - 1, ...ids) + 1;
 }

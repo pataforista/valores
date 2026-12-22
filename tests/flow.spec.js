@@ -163,8 +163,8 @@ test.describe('Valores del Valle - Flujo', () => {
 
   test('renombrar un valor propio se conserva tras guardar otra acción', async ({ page }) => {
     await open(page, {
-      vv_custom_values_v1: [{ id: 1001, name: 'Calmo', def: 'x', domain: 'growth' }],
-      vv_myValues_v1: [1001],
+      vv_custom_values_v1: [{ id: 59, name: 'Calmo', def: 'x', domain: 'growth' }],
+      vv_myValues_v1: [59],
       vv_actions_v1: [{ id: 1, title: 'A', area: 'growth', value: 'Calmo', date: '2099-01-01T10:00', done: false, internal: [], external: [] }]
     });
     await page.fill('#deckSearch', 'Calmo');
@@ -185,12 +185,34 @@ test.describe('Valores del Valle - Flujo', () => {
       vv_myValues_v1: [31, 58],
       vv_actions_v1: [{ ...step, id: 1, title: 'A', value: 'Industria' }, { ...step, id: 2, title: 'B', value: 'Fitness' }],
       vv_exposure_items_v1: [{ id: 1, value: 'Confianza', situation: 'Pedir ayuda', interference: 40 }],
-      vv_custom_values_v1: [{ id: 1001, name: 'Fitness', def: 'Mi propia versión' }]
+      vv_custom_values_v1: [{ id: 59, name: 'Fitness', def: 'Mi propia versión' }]
     });
     await expect(page.locator('#active-list .rank-name')).toHaveText(['Laboriosidad', 'Confiabilidad']);
     // "Fitness" existe aquí como valor propio: ese nombre es de la persona y se respeta.
     expect((await read(page, 'vv_actions_v1')).map(a => a.value)).toEqual(['Laboriosidad', 'Fitness']);
     expect((await read(page, 'vv_exposure_items_v1'))[0].value).toBe('Confiabilidad');
+  });
+
+  test('los valores añadidos al mazo conviven con valores propios anteriores', async ({ page }) => {
+    await open(page, {
+      vv_myValues_v1: [59],
+      vv_custom_values_v1: [{ id: 59, name: 'amistad', def: 'La mía' }]
+    });
+    await expect(page.locator('#active-list .rank-name')).toHaveText(['amistad']);
+    const card = (name) => page.locator('.card-container', { has: page.locator('.card-title', { hasText: new RegExp(`^${name}$`, 'i') }) });
+    await expect(card('Amistad')).toHaveCount(1); // la propia; la del mazo no se duplica
+    for (const name of ['Comunidad', 'Aprendizaje', 'Descanso']) {
+      await expect(card(name)).toHaveCount(1);
+      await expect(card(name).locator('[aria-label="Editar valor"]')).toHaveCount(0);
+    }
+    await page.click('.custom-value-summary');
+    await page.fill('#customName', 'Constancia serena');
+    await page.fill('#customDef', 'Seguir con calma');
+    await page.click('#addCustomBtn');
+    const saved = await read(page, 'vv_custom_values_v1');
+    expect(saved.at(-1).id).toBeGreaterThanOrEqual(100000);
+    await page.reload();
+    await expect(page.locator('#active-list .rank-name')).toHaveText(['amistad', 'Constancia serena']);
   });
 
   test('la hoja se ve en menos de un segundo y el texto cabe en ella', async ({ page }) => {
