@@ -4,6 +4,7 @@ import { LS, safeJSONParse, toast, AREA_LABELS, AREA_COLORS, showConfirmModal, p
 import { SoundFX } from "./audio.js";
 import { recordBullseyeUpdate } from "./notifications.js";
 import { unlockAchievement } from "./achievements.js";
+import { renderIcon } from "./icons.js";
 
 const AREAS = ["work", "rel", "growth", "leisure"];
 const MAX_HISTORY = 60;
@@ -40,10 +41,10 @@ function injectIcons() {
         left: document.querySelector(".bullseye-label-left")
     };
 
-    if (labels.top) labels.top.innerHTML = `<div class="bullseye-icon"><img src="assets/trabajo_educacion.png" alt=""></div><span>${AREA_LABELS.work}</span>`;
-    if (labels.right) labels.right.innerHTML = `<div class="bullseye-icon"><img src="assets/relaciones.png" alt=""></div><span>${AREA_LABELS.rel}</span>`;
-    if (labels.bottom) labels.bottom.innerHTML = `<div class="bullseye-icon"><img src="assets/crecimiento.png" alt=""></div><span>${AREA_LABELS.growth}</span>`;
-    if (labels.left) labels.left.innerHTML = `<div class="bullseye-icon"><img src="assets/ocio.png" alt=""></div><span>${AREA_LABELS.leisure}</span>`;
+    if (labels.top) labels.top.innerHTML = `<div class="bullseye-icon">${renderIcon("briefcase", { size: 20 })}</div><span>${AREA_LABELS.work}</span>`;
+    if (labels.right) labels.right.innerHTML = `<div class="bullseye-icon">${renderIcon("heart", { size: 20 })}</div><span>${AREA_LABELS.rel}</span>`;
+    if (labels.bottom) labels.bottom.innerHTML = `<div class="bullseye-icon">${renderIcon("leaf", { size: 20 })}</div><span>${AREA_LABELS.growth}</span>`;
+    if (labels.left) labels.left.innerHTML = `<div class="bullseye-icon">${renderIcon("sun", { size: 20 })}</div><span>${AREA_LABELS.leisure}</span>`;
 }
 
 export function initBullseye() {

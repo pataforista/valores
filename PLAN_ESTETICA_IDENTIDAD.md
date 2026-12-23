@@ -2,6 +2,8 @@
 
 *Fecha: 2026-09-05 · Alcance: identidad visual y de marca de Valores del Valle, a partir de la comparación con Headspace, Calm, Forest, Fabulous, Focus Friend y Pokémon Sleep.*
 
+> **Estado (2026-12-23, `79085f0`):** Este plan histórico ya se implementó en su mayor parte en el código actual — iconografía SVG propia (`src/icons.js`), escenas y arte en código (`src/scenes.js`, `src/art.js`, `assets/orilla.svg`), poses y reubicación del globo de la Brújula (`src/avatar.js`), celebración temática con hojas (`src/achievements.js`) y paleta pastel coherente (`style.css`). Los **2 elementos visuales/de audio pendientes** se rastrean ahora en [`ASSETS_PENDIENTES.md`](ASSETS_PENDIENTES.md).
+
 ## Resumen ejecutivo
 
 Funcionalmente la app ya no tiene nada que envidiarle a sus competidores directos de ACT (ver comparación de esta misma revisión): cubre el arco completo de valores → jerarquía → evaluación → acción → defusión → exposición → crisis, en español, 100% offline. Estéticamente está en un nivel sólido de "app indie bien cuidada" — consistente, accesible, sin bugs visuales — pero le falta lo único que **todas** las apps premiadas comparadas tienen sin excepción: **una identidad visual propia y ownable** (un personaje, un set de iconos, un mundo visual reconocible). Hoy esa identidad se apoya en emoji del sistema operativo y en un canvas de partículas genérico, que es exactamente lo que separa a una app "bien hecha" de una app "premiada por su diseño".

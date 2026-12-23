@@ -50,34 +50,52 @@ La aplicación está construida con arquitectura modular en Javascript nativo mo
 ```mermaid
 graph TD
     index.html --> src/main.js
+    src/main.js --> src/dom.js
     src/main.js --> src/onboarding.js
     src/main.js --> src/ui_values.js
     src/main.js --> src/ui_path.js
     src/main.js --> src/exposure.js
     src/main.js --> src/bullseye.js
+    src/main.js --> src/leaves.js
     src/main.js --> src/sos.js
     src/main.js --> src/audio.js
+    src/main.js --> src/avatar.js
+    src/main.js --> src/guide.js
     src/main.js --> src/achievements.js
     src/main.js --> src/notifications.js
     src/main.js --> src/offlineIndicator.js
     src/main.js --> src/glossary.js
-    
+    src/main.js --> src/export.js
+    src/main.js --> sw.js
+
     src/ui_values.js --> src/values.js
     src/ui_values.js --> src/utils.js
     src/ui_values.js --> src/illustrations.js
-    
+    src/ui_values.js --> src/icons.js
+    src/ui_values.js --> src/scenes.js
+
+    src/leaves.js --> src/art.js
+    src/exposure.js --> src/scenes.js
+    src/onboarding.js --> src/scenes.js
     src/ui_path.js --> src/utils.js
-    
     src/bullseye.js --> src/utils.js
-    
-    src/main.js --> sw.js
 ```
 
 ### Grafo de Dependencias Clave:
-- **`src/dom.js`:** Concentra todas las referencias a los elementos del DOM en un diccionario reutilizable (`el`) para evitar consultas redundantes y mejorar el rendimiento de carga.
-- **`src/utils.js`:** Proporciona funciones compartidas de base de datos (`LS`), gestores de mensajes dinámicos (`toast`) y modales premium asíncronos (`showPromptModal`, `showConfirmModal`).
-- **`galaxy.js`:** Motor independiente que dibuja el fondo cósmico interactivo con Canvas en el fondo de la aplicación.
-- **`sw.js`:** Service Worker responsable de la gestión de la caché y de garantizar el correcto funcionamiento de la PWA sin conexión.
+- **`src/dom.js`:** Concentra las referencias a los elementos del DOM en un diccionario reutilizable (`el`).
+- **`src/utils.js`:** Funciones compartidas de `localStorage` (`LS`), mensajes dinámicos (`toast`) y modales accesibles (`showPromptModal`, `showConfirmModal`, `attachModalKeyboard`).
+- **`src/art.js`, `src/scenes.js`, `src/icons.js`:** Ilustraciones SVG en código, escenas de bienvenida/estados vacíos e iconografía consistente.
+- **`src/guide.js`:** Tarjeta de siguiente paso sugerido ("Tu camino") según el progreso guardado.
+- **`galaxy.js`:** Motor independiente que dibuja el fondo temático en Canvas.
+- **`sw.js`:** Service Worker responsable de la caché (`valores-del-valle-v32`) y del funcionamiento offline resiliente (`Promise.allSettled`).
+
+### Pruebas y calidad
+```bash
+node scripts/check-sw-assets.js   # Verifica que todos los módulos JS estén precacheados en sw.js
+npm run lint                      # ESLint sobre src/**/*.js
+npm test                          # 54 pruebas E2E en Playwright (smoke, flow, regression)
+```
+Estas tres comprobaciones también se ejecutan automáticamente en `.github/workflows/ci.yml`.
 
 ---
 

@@ -3,21 +3,21 @@
 import { safeJSONParse, LS, emitDataChange, normalizeText } from "./utils.js";
 
 export const valuesData = [
-    { id: 1, name: "Aceptación", domain: "growth", def: "Estar abierto y aceptarme a mí mismo, a los demás, a la vida, etc." },
+    { id: 1, name: "Aceptación", domain: "growth", def: "Abrirme y aceptarme tal como soy, a los demás y a la vida." },
     { id: 2, name: "Aventura", domain: "leisure", def: "Explorar lugares, ideas o experiencias desconocidas." },
     { id: 3, name: "Asertividad", domain: "rel", def: "Defender respetuosamente mis derechos y pedir lo que quiero." },
-    { id: 4, name: "Autenticidad", domain: "growth", def: "Ser auténtico, genuino, real; ser sincero conmigo mismo." },
-    { id: 5, name: "Belleza", domain: "growth", def: "Apreciar, crear, nutrir o cultivar la belleza en mí mismo, en los demás, en el ambiente, etc." },
+    { id: 4, name: "Autenticidad", domain: "growth", def: "Actuar con autenticidad y sinceridad conmigo y con los demás." },
+    { id: 5, name: "Belleza", domain: "growth", def: "Apreciar, crear, nutrir o cultivar la belleza en mí, en los demás y en el entorno." },
     { id: 6, name: "Cuidado", domain: "rel", def: "Cuidar de otras personas, de los seres vivos y de los lugares." },
-    { id: 7, name: "Desafío", domain: "growth", def: "Seguir desafiándome a mí mismo para crecer, aprender, mejorar." },
+    { id: 7, name: "Desafío", domain: "growth", def: "Asumir retos que me impulsen a crecer, aprender y mejorar." },
     { id: 8, name: "Compasión", domain: "rel", def: "Acercarme al sufrimiento, propio o ajeno, con deseo de aliviarlo." },
     { id: 9, name: "Conexión", domain: "rel", def: "Participar plenamente en lo que hago y estar presente con los demás." },
     { id: 10, name: "Contribución", domain: "work", def: "Contribuir, ayudar o hacer una diferencia positiva para mí o para los demás." },
-    { id: 11, name: "Conformidad", domain: "work", def: "Ser respetuoso y obediente de las reglas y obligaciones." },
-    { id: 12, name: "Cooperación", domain: "rel", def: "Ser cooperativo y colaborador con los demás." },
+    { id: 11, name: "Conformidad", domain: "work", def: "Respetar acuerdos, reglas y obligaciones que elijo sostener." },
+    { id: 12, name: "Cooperación", domain: "rel", def: "Cooperar y colaborar con los demás." },
     { id: 13, name: "Coraje", domain: "growth", def: "Persistir ante el miedo, la amenaza o la dificultad." },
-    { id: 14, name: "Creatividad", domain: "leisure", def: "Ser creativo o innovador." },
-    { id: 15, name: "Curiosidad", domain: "growth", def: "Ser curioso, de mente abierta e interesado; explorar y descubrir." },
+    { id: 14, name: "Creatividad", domain: "leisure", def: "Crear, imaginar o explorar formas nuevas de hacer las cosas." },
+    { id: 15, name: "Curiosidad", domain: "growth", def: "Explorar y descubrir con apertura e interés." },
     { id: 16, name: "Estímulo", domain: "leisure", def: "Alentar y recompensar el comportamiento que valoro en mí o en otros." },
     { id: 17, name: "Igualdad", domain: "rel", def: "Reconocer en toda persona la misma dignidad y los mismos derechos." },
     { id: 18, name: "Emoción", domain: "leisure", def: "Buscar experiencias intensas que me hagan sentir con vida." },
@@ -26,32 +26,32 @@ export const valuesData = [
     { id: 21, name: "Flexibilidad", domain: "growth", def: "Adaptarme fácilmente a circunstancias cambiantes." },
     { id: 22, name: "Libertad", domain: "leisure", def: "Elegir cómo vivo y me comporto (o ayudar a otros a hacerlo)." },
     { id: 23, name: "Amabilidad", domain: "rel", def: "Tratar a los demás con calidez y cortesía." },
-    { id: 24, name: "Perdón", domain: "rel", def: "Perdonarme a mí mismo o a los demás." },
+    { id: 24, name: "Perdón", domain: "rel", def: "Practicar el perdón hacia mí y hacia los demás." },
     { id: 25, name: "Diversión", domain: "leisure", def: "Jugar, reír y disfrutar sin otro propósito." },
-    { id: 26, name: "Generosidad", domain: "rel", def: "Ser generoso, compartir y dar." },
-    { id: 27, name: "Gratitud", domain: "growth", def: "Estar agradecido y apreciar aspectos positivos de mí, otros y la vida." },
-    { id: 28, name: "Honestidad", domain: "rel", def: "Ser veraz y sincero conmigo mismo y con los demás." },
+    { id: 26, name: "Generosidad", domain: "rel", def: "Compartir y dar con desprendimiento." },
+    { id: 27, name: "Gratitud", domain: "growth", def: "Agradecer y apreciar lo valioso en mí, en los demás y en la vida." },
+    { id: 28, name: "Honestidad", domain: "rel", def: "Actuar con verdad y sinceridad conmigo y con los demás." },
     { id: 29, name: "Humor", domain: "leisure", def: "Ver y apreciar el lado humorístico de la vida." },
-    { id: 30, name: "Humildad", domain: "growth", def: "Ser modesto; dejar que mis logros hablen por sí mismos." },
-    { id: 31, name: "Laboriosidad", domain: "work", def: "Ser trabajador y dedicado." },
-    { id: 32, name: "Independencia", domain: "work", def: "Ser autosuficiente y elegir mi forma de hacer las cosas." },
+    { id: 30, name: "Humildad", domain: "growth", def: "Actuar con modestia y dejar que mis acciones hablen." },
+    { id: 31, name: "Laboriosidad", domain: "work", def: "Trabajar con constancia y dedicación." },
+    { id: 32, name: "Independencia", domain: "work", def: "Sostener mi autonomía y elegir cómo hacer las cosas." },
     { id: 33, name: "Intimidad", domain: "rel", def: "Abrirme y compartirme emocional o físicamente en relaciones cercanas." },
     { id: 34, name: "Justicia", domain: "rel", def: "Defender lo que es justo y actuar ante un abuso." },
     { id: 35, name: "Bondad", domain: "rel", def: "Hacer el bien con gestos concretos, aunque nadie los note." },
-    { id: 36, name: "Amor", domain: "rel", def: "Actuar con amor o cariño hacia mí mismo o los demás." },
-    { id: 37, name: "Mindfulness", domain: "growth", def: "Estar consciente y abierto a mi experiencia aquí y ahora." },
-    { id: 38, name: "Orden", domain: "work", def: "Ser ordenado y organizado." },
+    { id: 36, name: "Amor", domain: "rel", def: "Actuar con amor o cariño hacia mí y hacia los demás." },
+    { id: 37, name: "Atención plena", domain: "growth", def: "Estar presente y con apertura a mi experiencia aquí y ahora." },
+    { id: 38, name: "Orden", domain: "work", def: "Mantener orden y organización en lo que hago." },
     { id: 39, name: "Mente abierta", domain: "growth", def: "Considerar otros puntos de vista y sopesar evidencia con justicia." },
     { id: 40, name: "Paciencia", domain: "growth", def: "Esperar tranquilamente lo que quiero." },
     { id: 41, name: "Persistencia", domain: "growth", def: "Continuar con determinación a pesar de dificultades." },
-    { id: 42, name: "Placer", domain: "leisure", def: "Crear y dar placer a mí mismo o a los demás." },
-    { id: 43, name: "Poder", domain: "work", def: "Influir fuertemente o liderar (tomar el cargo, organizar)." },
+    { id: 42, name: "Placer", domain: "leisure", def: "Crear y dar placer a mí y a los demás." },
+    { id: 43, name: "Poder", domain: "work", def: "Influir con propósito, organizar y asumir liderazgo responsable." },
     { id: 44, name: "Reciprocidad", domain: "rel", def: "Equilibrio justo entre dar y recibir en relaciones." },
-    { id: 45, name: "Respeto", domain: "rel", def: "Ser educado, considerado y mostrar respeto positivo." },
+    { id: 45, name: "Respeto", domain: "rel", def: "Tratar con consideración, educación y respeto." },
     { id: 46, name: "Responsabilidad", domain: "work", def: "Rendir cuentas de mis acciones." },
     { id: 47, name: "Romance", domain: "rel", def: "Mostrar y expresar afecto fuerte." },
     { id: 48, name: "Seguridad", domain: "growth", def: "Asegurar, proteger o garantizar mi seguridad o la de otros." },
-    { id: 49, name: "Autoconciencia", domain: "growth", def: "Ser consciente de mis pensamientos, sentimientos y acciones." },
+    { id: 49, name: "Autoconciencia", domain: "growth", def: "Observar mis pensamientos, sentimientos y acciones." },
     { id: 50, name: "Autocuidado", domain: "growth", def: "Atender mi bienestar y mis propias necesidades." },
     { id: 51, name: "Autodesarrollo", domain: "growth", def: "Seguir creciendo/mejorando en conocimientos, habilidades o carácter." },
     { id: 52, name: "Autocontrol", domain: "growth", def: "Regular mis impulsos para actuar según lo que me importa." },
@@ -59,13 +59,17 @@ export const valuesData = [
     { id: 54, name: "Sexualidad", domain: "leisure", def: "Explorar o expresar mi sexualidad." },
     { id: 55, name: "Espiritualidad", domain: "growth", def: "Conectarme con cosas más grandes que yo." },
     { id: 56, name: "Habilidad", domain: "work", def: "Practicar y mejorar continuamente mis habilidades." },
-    { id: 57, name: "Apoyo", domain: "rel", def: "Ser útil, alentador y estar disponible para mí o para los demás." },
-    { id: 58, name: "Confiabilidad", domain: "rel", def: "Ser leal y sincero, y cumplir lo que digo." },
+    { id: 57, name: "Apoyo", domain: "rel", def: "Alentar y estar disponible para apoyarme y apoyar a los demás." },
+    { id: 58, name: "Confiabilidad", domain: "rel", def: "Actuar con lealtad y sinceridad, y cumplir lo que digo." },
     // Ampliaciones: del 1001 en adelante. Del 59 al 1000 puede haber valores propios ya guardados.
     { id: 1001, name: "Amistad", domain: "rel", def: "Dedicar tiempo y presencia a mis amistades." },
     { id: 1002, name: "Comunidad", domain: "rel", def: "Participar y colaborar con el lugar o grupo al que pertenezco." },
     { id: 1003, name: "Aprendizaje", domain: "work", def: "Estudiar y entender cosas nuevas por el gusto de saber." },
-    { id: 1004, name: "Descanso", domain: "leisure", def: "Darme pausas sin tener que ganármelas." }
+    { id: 1004, name: "Descanso", domain: "leisure", def: "Darme pausas sin tener que ganármelas." },
+    { id: 1005, name: "Escucha", domain: "rel", def: "Prestar atención completa a lo que otra persona dice." },
+    { id: 1006, name: "Integridad", domain: "work", def: "Actuar igual cuando me ven y cuando no." },
+    { id: 1007, name: "Sencillez", domain: "growth", def: "Vivir con lo necesario y dejar lo que me sobra." },
+    { id: 1008, name: "Naturaleza", domain: "leisure", def: "Pasar tiempo con la tierra, las plantas y los animales." }
 ];
 
 const LAST_ORIGINAL_ID = 58;
@@ -89,7 +93,12 @@ if (Array.isArray(customValues) && customValues.length > 0) {
 
 // Valores del mazo que cambiaron de nombre. Pasos y exposiciones guardan el
 // nombre, no el id: se actualizan al cargar (también tras restaurar un respaldo antiguo).
-const RENAMED = { "Industria": "Laboriosidad", "Fitness": "Salud física", "Confianza": "Confiabilidad" };
+const RENAMED = {
+    "Industria": "Laboriosidad",
+    "Fitness": "Salud física",
+    "Confianza": "Confiabilidad",
+    "Mindfulness": "Atención plena"
+};
 
 function migrateRenamedValues() {
     // Un valor propio con el nombre antiguo es de la persona: no se toca.

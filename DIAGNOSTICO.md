@@ -3,6 +3,7 @@
 *Fecha: 2026-11-25 · Alcance: toda la app (HTML, CSS, JS, SW, manifest, tests) + verificación visual manual (11 capturas desktop/móvil 375px/dark)*
 *Tercera revisión: actualiza y sustituye el diagnóstico del 2026-07-18.*
 *Verificación del 2026-11-26: puertas de calidad en verde y los 14 hallazgos reconfirmados contra el código en `7689e86` y con 11 capturas nuevas; ver §F.*
+*Actualización del 2026-12-23 (`79085f0`, PR #27): **los hallazgos B1–B14 y C1–C3 ya están resueltos en su mayoría**; ver §G para el estado real y lo que aún queda pendiente.*
 
 ## Resumen ejecutivo
 
@@ -216,3 +217,22 @@ Re-verificación independiente sobre el commit `7689e86` (el código no cambia d
 **Correcciones al texto de la revisión detectadas al verificar**: el toast de logro de `achievements.js` ya no lleva emoji (B9 citaba uno inexistente); a cambio `onboarding.js:168` emite `🚀` al cerrar. La falta de guarda de `AudioContext` también afecta a `sos.js:69`, no solo a `audio.js`.
 
 **Conclusión**: ningún hallazgo fue desmentido por el código ni por las capturas. Los 16 issues abiertos de `bd` y el plan por fases siguen vigentes tal cual; la Fase 0 continúa siendo el punto de entrada.
+
+---
+
+## G. Actualización de estado (2026-12-23, commit `79085f0` / PR #27)
+
+Tras el cierre de las fases anteriores y los PRs #25, #26 y #27:
+
+- **Puertas de calidad**: `npm run lint` limpio, `node scripts/check-sw-assets.js` OK, `npm test` **54/54 pruebas en verde** (`smoke.spec.js`, `flow.spec.js`, `regression.spec.js`), CI configurado en `.github/workflows/ci.yml` y Service Worker en **`valores-del-valle-v32`**.
+- **Hallazgos resueltos**:
+  - **B1–B3**: Escape ya no roba el foco al menú; listeners táctiles del Top 10 registrados una sola vez; banner "Paso sugerido" oculto con jerarquía vacía.
+  - **B4–B6**: Globo de la Brújula reubicado en cabecera / sin solape invasivo en móvil; arranque secuenciado; tarjetas del mazo clicables.
+  - **B7–B10**: `accent-color` global y `.btn-suggest` alineado a la paleta; Sendero apilado en móvil y SMART como guía progresiva no bloqueante; emojis erradicados de la UI por SVG (`src/icons.js`, `src/art.js`, `src/scenes.js`); semántica de diálogo (`role="dialog"`, `aria-modal`, trap de foco) y navegación por flechas en el menú.
+  - **B11–B13, C1–C3**: Exposición encadena interferencia vigente y sincroniza renombres; panel de "Mis logros" (`src/achievements.js`) y botón de permiso/dedupe de notificaciones cableados; precache de `sw.js` con `Promise.allSettled`.
+  - **B14 (parcial)**: CI en GitHub Actions activo, `style.css` depurado, `sosTapArea` eliminado, `<thead>` del fallback de la Diana preservado.
+- **Lo único realmente pendiente** (registrado en Beads y en los documentos de seguimiento):
+  1. **Iconos PWA (`valores-699` reabierto)**: `icon-192.png` (54 KB), `icon-512.png` (341 KB) e `icon-maskable-512.png` (220 KB) siguen sumando **616 KB** sin comprimir.
+  2. **`updateReminderConfig()` (`valores-d9w` nota)**: aún sin UI de configuración de recordatorios en `src/notifications.js` (decidir si se expone o se poda).
+  3. **Arte y audio (`ASSETS_PENDIENTES.md`)**: `AREA-01 a 04` (redibujar iconos de área en SVG 24×24) y `AUDIO-01` (audio de arroyo opcional en bucle).
+  4. **Revisión clínica del mazo (`VALORES_REVISION.md`)**: decidir sobre los 12 candidatos para ampliar y los 6 puntos abiertos (Conformidad, Mindfulness, Asertividad/Autoconciencia/Autocontrol, Poder, redacción neutral en género y procedencia).

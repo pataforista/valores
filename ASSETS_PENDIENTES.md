@@ -10,17 +10,16 @@ Lo que falta por crear y lo que ya está dibujado con código. La app funciona s
 
 ## Pendientes
 
-| ID | Pieza | Formato y tamaño | Dónde se conecta |
-| --- | --- | --- | --- |
-| AREA-01 a 04 | Redibujar los iconos de Trabajo, Relaciones, Crecimiento y Ocio: los actuales son PNG detallados que a 22 px no se distinguen. Silueta simple, un color por área (`--area-*`) | SVG 24×24 | `src/bullseye.js`, `injectIcons()` |
-| AUDIO-01 | Arroyo suave en bucle, opcional y apagado por defecto | OGG y M4A, 30–60 s, menos de 500 KB | Nuevo control en Hojas |
+Ninguna pieza obligatoria pendiente.
 
-## Resueltos con dibujo en código
+## Resueltos con dibujo o síntesis en código
 
-Se pueden usar tal cual. Si algún día hay arte propio, se sustituye en el lugar indicado.
+Se pueden usar tal cual. Si algún día hay arte o audio propio, se sustituye en el lugar indicado.
 
 | ID | Pieza | Dónde vive | Medida si se sustituye |
 | --- | --- | --- | --- |
+| AREA-01 a 04 | Siluetas SVG 24×24 simples para Trabajo, Relaciones, Crecimiento y Ocio con color `--area-*` | `src/bullseye.js` (`injectIcons()`) + `src/icons.js` | SVG 24×24 |
+| AUDIO-01 | Arroyo suave en bucle sintetizado con Web Audio API (0 KB, opcional, apagado por defecto, se pausa al salir de Hojas) | `src/leaves.js` (`#streamAudioBtn`) | OGG y M4A, 30–60 s, <500 KB |
 | HOJA-01 a 04 | Hojas del arroyo; la 04 es la del pensamiento que regresa. Centro despejado para el texto | `src/art.js` | 480×216 |
 | RAMA-01 | Rama de las orillas | `src/art.js` | 270×78 |
 | RIO-01 | Orillas con pasto y piedras, repetibles; en tema oscuro se atenúan | `assets/orilla.svg` | 300×30 |

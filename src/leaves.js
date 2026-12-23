@@ -129,7 +129,93 @@ function initLeafChips() {
   });
 }
 
+let streamAudioCtx = null;
+let streamAudioGain = null;
+let streamAudioOn = false;
+
+function stopStreamAudio() {
+  if (!streamAudioOn) return;
+  streamAudioOn = false;
+  const btn = document.getElementById("streamAudioBtn");
+  if (btn) btn.setAttribute("aria-pressed", "false");
+  if (streamAudioGain && streamAudioCtx) {
+    try {
+      const now = streamAudioCtx.currentTime;
+      streamAudioGain.gain.cancelScheduledValues(now);
+      streamAudioGain.gain.setTargetAtTime(0, now, 0.25);
+      setTimeout(() => {
+        if (!streamAudioOn && streamAudioCtx?.state === "running") {
+          streamAudioCtx.suspend().catch(() => {});
+        }
+      }, 600);
+    } catch { /* ignore */ }
+  }
+}
+
+function startStreamAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) {
+    toast("Tu navegador no soporta audio ambiental");
+    return false;
+  }
+  if (!streamAudioCtx) {
+    streamAudioCtx = new Ctx();
+    const len = streamAudioCtx.sampleRate * 3;
+    const buffer = streamAudioCtx.createBuffer(1, len, streamAudioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.04 * white) / 1.04;
+      lastOut = data[i];
+      data[i] *= 2.2;
+    }
+
+    const src = streamAudioCtx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+
+    const filter = streamAudioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 520;
+    filter.Q.value = 0.7;
+
+    const lfo = streamAudioCtx.createOscillator();
+    const lfoGain = streamAudioCtx.createGain();
+    lfo.type = "sine";
+    lfo.frequency.value = 0.14;
+    lfoGain.gain.value = 180;
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+    lfo.start();
+
+    streamAudioGain = streamAudioCtx.createGain();
+    streamAudioGain.gain.value = 0;
+
+    src.connect(filter);
+    filter.connect(streamAudioGain);
+    streamAudioGain.connect(streamAudioCtx.destination);
+    src.start();
+  }
+
+  streamAudioCtx.resume().catch(() => {});
+  const now = streamAudioCtx.currentTime;
+  streamAudioGain.gain.cancelScheduledValues(now);
+  streamAudioGain.gain.setTargetAtTime(0.06, now, 0.45);
+  streamAudioOn = true;
+  return true;
+}
+
 function initStreamControls() {
+  const audioBtn = document.getElementById("streamAudioBtn");
+  audioBtn?.addEventListener("click", () => {
+    if (streamAudioOn) {
+      stopStreamAudio();
+    } else if (startStreamAudio()) {
+      audioBtn.setAttribute("aria-pressed", "true");
+    }
+  });
+
   const speedBtn = document.getElementById("streamSpeedBtn");
   speedBtn?.addEventListener("click", () => {
     slowCurrent = !slowCurrent;
@@ -144,8 +230,13 @@ function initStreamControls() {
     new IntersectionObserver(([entry]) => {
       streamPaused = !entry.isIntersecting;
       activeLeaves.forEach(leaf => streamPaused ? leaf.pause() : leaf.resume());
+      if (streamPaused) stopStreamAudio();
     }).observe(stream);
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopStreamAudio();
+  });
 }
 
 function clearStream() {

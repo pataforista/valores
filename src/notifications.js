@@ -165,21 +165,6 @@ function loadConfig() {
 }
 
 /**
- * Guarda la configuración.
- */
-function saveConfig(config) {
-    localStorage.setItem(LS.notificationConfig, JSON.stringify(config));
-}
-
-/**
- * Actualiza la configuración y reinicia los recordatorios.
- */
-export function updateReminderConfig(config) {
-    saveConfig(config);
-    startReminders();
-}
-
-/**
  * Inicializa el módulo de notificaciones (solicita permiso y arranca).
  */
 export function initNotifications() {

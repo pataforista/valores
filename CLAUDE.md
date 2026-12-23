@@ -60,25 +60,31 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ## Build & Test
 
-_Add your build and test commands here_
+App estática con ES modules (sin paso de build). Comandos de verificación:
 
 ```bash
-# Example:
-# npm install
-# npm test
+node scripts/check-sw-assets.js   # Verifica que todos los módulos JS estén en sw.js
+npm run lint                      # ESLint en src/**/*.js
+npm test                          # Playwright E2E (tests/smoke.spec.js, flow.spec.js, regression.spec.js)
 ```
 
 ## Architecture Overview
 
-_Add a brief overview of your project architecture_
+PWA offline-first de autoexploración y regulación emocional basada en ACT/DBT. Toda la persistencia vive en `localStorage` (sin backend).
+
+- `index.html`, `style.css`, `outfit.css`, `galaxy.js`, `sw.js` (`valores-del-valle-v32`).
+- `src/main.js` coordina la inicialización de los módulos (`ui_values`, `bullseye`, `ui_path`, `leaves`, `exposure`, `sos`, `avatar`, `guide`, `achievements`, `notifications`, `offlineIndicator`, `onboarding`, `glossary`, `export`).
+- `src/dom.js` centraliza referencias DOM; `src/utils.js` concentra claves `LS`, `toast` y modales accesibles (`attachModalKeyboard`); `src/art.js`, `src/scenes.js` e `src/icons.js` contienen el arte/iconografía SVG en código.
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+- Al añadir un archivo en `src/` o `assets/`, listarlo en `ASSETS` de `sw.js` e incrementar `CACHE_NAME`.
+- No reutilizar ni cambiar los `id` de valores en `src/values.js` (ver `VALORES_REVISION.md`).
+- Documentos de seguimiento vigentes: `ASSETS_PENDIENTES.md`, `VALORES_REVISION.md` y `DIAGNOSTICO.md`.
+- El tono clínico debe ser ACT/DBT en español, sobrio, sin emojis en la UI y respetando `prefers-reduced-motion`.
 
 ## Revisiones (Beads)
 - Antes de crear una tarea, ejecuta `bd search "<palabras clave>"` (incluye cerradas).
   Si existe, actualizala o reabrela; no crees otra.
 - Una revision del proyecto empieza con `bd ready` y `bd list --status=open`, no releyendo todo el codigo.
 - Nunca pongas datos personales o sensibles en titulos ni descripciones de tareas.
-- En Cacomixtle Hub, ROADMAP.md y PENDIENTES.md se mantienen como fuente de verdad arquitectonica (§0.1); bd gestiona el flujo operacional de agentes.
