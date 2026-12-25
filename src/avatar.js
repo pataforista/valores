@@ -69,7 +69,7 @@ export const CompassAvatar = (function () {
             updateVisibility();
         });
 
-        // En el teléfono empieza minimizada para no tapar contenido; lo que la persona elija después manda.
+        // En teléfono y tableta empieza minimizada para no tapar contenido; lo que la persona elija después manda.
         const toggleBtn = document.getElementById("toggleAvatarBtn");
         const setMinimized = (minimized) => {
             root.classList.toggle("minimized", minimized);
@@ -80,8 +80,8 @@ export const CompassAvatar = (function () {
             toggleBtn.setAttribute("title", label);
         };
         const saved = localStorage.getItem("vv_avatar_minimized");
-        const isPhone = window.matchMedia("(max-width: 560px), (max-height: 480px)").matches;
-        setMinimized(saved === null ? isPhone : saved === "true");
+        const isSmall = window.matchMedia("(max-width: 1000px), (max-height: 480px)").matches;
+        setMinimized(saved === null ? isSmall : saved === "true");
 
         toggleBtn?.addEventListener("click", (e) => {
             e.stopPropagation();

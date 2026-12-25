@@ -138,7 +138,8 @@ export function showOnboarding() {
     attachModalKeyboard(modal, finishOnboarding);
 
     // Enfocar el control inicial
-    nextBtn.focus();
+    // Sin desplazar: en pantallas bajas la ventana abría a media explicación.
+    nextBtn.focus({ preventScroll: true });
 }
 
 function updateSlide() {

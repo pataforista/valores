@@ -4602,9 +4602,9 @@ body.dark-theme .hero-sos .btn.sos-action-large:hover {
   .footer-legal-summary::after { transition: none; }
 }
 
-/* --- Brújula minimizada en el teléfono: junto al menú, sin nada debajo ---
+/* --- Brújula minimizada en teléfono y tableta: junto al menú, sin nada debajo ---
    Acompaña a la cabecera cuando esta se repliega al desplazarse. */
-@media (max-width: 560px), (max-height: 480px) {
+@media (max-width: 1000px), (max-height: 480px) {
   .avatar-float.minimized {
     top: calc(env(safe-area-inset-top, 0px) + (var(--header-h) - 3px - 44px) / 2);
     right: 60px;
@@ -4624,4 +4624,85 @@ body.dark-theme .hero-sos .btn.sos-action-large:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .avatar-float.minimized { transition: none; }
+}
+
+/* =====================================================================
+   Adaptación a pantallas estrechas, bajas y tabletas (v36)
+   ===================================================================== */
+/* Tableta: abierta, la Brújula es más pequeña y su X no se separa de ella. */
+@media (min-width: 641px) and (max-width: 1000px) {
+  .avatar-container { width: 90px; height: 90px; }
+  .avatar-float:not(.minimized) .avatar-toggle-btn { top: auto; bottom: 72px; right: -6px; }
+}
+/* Entre teléfono y escritorio las pestañas llevaban borde propio, una por una. */
+@media (min-width: 561px) and (max-width: 768px) {
+  .tab-btn { border-color: transparent; background: transparent; }
+  .tab-btn.active { background: var(--primary); }
+}
+
+/* Resúmenes con estado: el estado baja de renglón antes que ensanchar la página. */
+.smart-summary { flex-wrap: wrap; gap: 6px var(--space-3); }
+.smart-summary-title { min-width: 0; flex-wrap: nowrap; }
+.smart-status-summary { margin-left: auto; }
+.form-row > *, .field-group { min-width: 0; }
+
+@media (max-width: 340px) {
+  .deck-group-summary { flex-wrap: wrap; row-gap: 2px; }
+  .deck-group-title { flex: 1 1 0; }
+  .deck-group-meta { order: 3; flex: 1 0 100%; margin: 0; white-space: normal; }
+  /* El nombre ocupa su renglón; los controles van debajo. */
+  .rank-item { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+  .rank-item .rank-name { flex: 1 0 calc(100% - 70px); }
+  .tab-icon { padding-inline: 8px; }
+}
+
+/* Al saltar a la práctica, el título queda bajo el menú fijo, no detrás. */
+@media (min-width: 561px) {
+  #exposurePracticePanel,
+  .stream-canvas { scroll-margin-top: 136px; }
+}
+/* Teléfono en horizontal: el menú se desplaza con la página para dejar sitio. */
+@media (min-width: 561px) and (max-height: 480px) {
+  .tabs { position: relative; top: 0; }
+  #exposurePracticePanel,
+  .stream-canvas { scroll-margin-top: 72px; }
+}
+
+/* Icono de las técnicas con temporizador: centrado y con cuerpo. */
+.sos-placeholder-icon {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin: 8px auto 16px;
+  border-radius: 50%;
+  background: var(--pastel-sage);
+  color: var(--ink-sage);
+  font-size: 0;
+}
+.sos-placeholder-icon svg { width: 36px; height: 36px; }
+
+/* La gráfica nace a 300 px antes de medirse: no debe ensanchar la página ni un instante. */
+.chart-container-line { overflow: hidden; }
+.chart-container-line canvas { max-width: 100%; }
+
+/* Introducción en pantallas bajas: los botones siempre a la vista. */
+@media (max-height: 700px) {
+  .intro-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 10px 0;
+    background: inherit;
+  }
+  #onboardingModal .scene { max-width: 180px; }
+}
+
+/* Las ventanas entran deslizándose 14 px: sin recorte, la página temblaba en el teléfono. */
+main { overflow-x: clip; }
+
+@media (max-width: 340px) {
+  .bullseye-label { max-width: 46%; padding: 5px 8px; }
+  .bullseye-label .bullseye-icon { display: none; }
+  .bullseye-label span { font-size: 0.7rem; }
 }

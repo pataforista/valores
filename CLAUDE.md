@@ -72,7 +72,7 @@ npm test                          # Playwright E2E (tests/smoke.spec.js, flow.sp
 
 PWA offline-first de autoexploración y regulación emocional basada en ACT/DBT. Toda la persistencia vive en `localStorage` (sin backend).
 
-- `index.html`, `style.css`, `outfit.css`, `galaxy.js`, `sw.js` (`valores-del-valle-v35`).
+- `index.html`, `style.css`, `outfit.css`, `galaxy.js`, `sw.js` (`valores-del-valle-v36`).
 - `src/main.js` coordina la inicialización de los módulos (`ui_values`, `bullseye`, `ui_path`, `leaves`, `exposure`, `sos`, `avatar`, `guide`, `achievements`, `notifications`, `offlineIndicator`, `onboarding`, `glossary`, `export`).
 - `src/dom.js` centraliza referencias DOM; `src/utils.js` concentra claves `LS`, `toast` y modales accesibles (`attachModalKeyboard`); `src/art.js`, `src/scenes.js` e `src/icons.js` contienen el arte/iconografía SVG en código.
 

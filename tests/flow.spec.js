@@ -532,6 +532,33 @@ test.describe('Valores del Valle - Flujo', () => {
     await expect(modal).not.toContainText('compass');
   });
 
+  for (const [width, height] of [[280, 653], [320, 568], [600, 960], [768, 1024], [844, 390]]) {
+    test(`a ${width}×${height} todo cabe y el menú se alcanza completo`, async ({ browser }) => {
+      // Con isMobile el navegador ensancha la página si algo no cabe: por eso se compara con el ancho pedido.
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await open(page, { vv_seen_onboarding_v1: true, vv_myValues_v1: [1, 9, 4] });
+      await expect(page.locator('#avatarRoot')).toHaveClass(/minimized/);
+      for (const t of ['values', 'bullseye', 'path', 'leaves', 'exposure', 'sos']) {
+        await page.evaluate(id => document.getElementById(id).click(), `tab-${t}`);
+        await expect(page.locator(`#view-${t}`)).toHaveClass(/active/);
+        const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.getElementById('tab-sos').getBoundingClientRect().right));
+        expect(wide, t).toBeLessThanOrEqual(width + 1);
+      }
+      await context.close();
+    });
+  }
+
+  test('en una pantalla baja la introducción abre desde el principio', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page);
+    await page.click('#menuToggleBtn');
+    await page.click('#helpBtn');
+    await expect(page.locator('#onboardingNext')).toBeFocused();
+    expect(await page.locator('#onboardingModal .carousel-wrap').evaluate(e => e.scrollTop)).toBe(0);
+    await expect(page.locator('#onboardingNext')).toBeInViewport({ ratio: 1 });
+  });
+
   test('ninguna ventana se desborda a lo ancho en un teléfono pequeño', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await open(page, { vv_myValues_v1: [1, 9], vv_bullseye_history_v1: [{ date: '2026-11-01T10:00:00Z', work: 40, rel: 60, growth: 50, leisure: 20 }] });
