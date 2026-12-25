@@ -87,11 +87,13 @@ if (canvas) {
             const breathWave = Math.sin(time * 0.0006) * 6;
             
             if (isDark) {
-                drawValleyLayer(0.82, 16 + breathWave, 0.002, time * 0.0002, "rgba(45, 62, 82, 0.22)");
-                drawValleyLayer(0.88, 12 - breathWave * 0.5, 0.003, time * 0.0003 + 2, "rgba(30, 41, 59, 0.35)");
+                drawValleyLayer(0.76, 26 + breathWave, 0.0024, time * 0.0002, "rgba(58, 92, 110, 0.20)");
+                drawValleyLayer(0.84, 20 - breathWave * 0.5, 0.0034, time * 0.0003 + 2, "rgba(52, 96, 100, 0.22)");
+                drawValleyLayer(0.92, 14 + breathWave * 0.4, 0.0046, time * 0.0002 + 4, "rgba(44, 92, 88, 0.26)");
             } else {
-                drawValleyLayer(0.82, 16 + breathWave, 0.002, time * 0.0002, "rgba(91, 140, 150, 0.05)");
-                drawValleyLayer(0.88, 12 - breathWave * 0.5, 0.003, time * 0.0003 + 2, "rgba(74, 114, 124, 0.07)");
+                drawValleyLayer(0.76, 26 + breathWave, 0.0024, time * 0.0002, "rgba(176, 208, 224, 0.30)");
+                drawValleyLayer(0.84, 20 - breathWave * 0.5, 0.0034, time * 0.0003 + 2, "rgba(160, 210, 186, 0.32)");
+                drawValleyLayer(0.92, 14 + breathWave * 0.4, 0.0046, time * 0.0002 + 4, "rgba(134, 194, 164, 0.32)");
             }
 
             // Floating gentle breeze motes
@@ -111,7 +113,7 @@ if (canvas) {
                 ctx.beginPath();
                 ctx.arc(drawX, drawY, m.size, 0, Math.PI * 2);
                 ctx.fillStyle = primaryColor;
-                ctx.globalAlpha = isDark ? m.alpha * 0.8 : m.alpha * 0.6;
+                ctx.globalAlpha = isDark ? m.alpha * 0.4 : m.alpha * 0.3;
                 ctx.fill();
             });
 

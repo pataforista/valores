@@ -105,7 +105,8 @@ export function showGlossary() {
     closeBtn.addEventListener("click", cleanup);
     attachModalKeyboard(modal, cleanup);
 
-    closeBtn.focus();
+    // Sin desplazar: el botón está al final y la ventana abría por abajo.
+    closeBtn.focus({ preventScroll: true });
 }
 
 /**

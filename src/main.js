@@ -619,6 +619,8 @@ function initTheme() {
     const isDark = savedTheme === "dark";
     
     const updateThemeBtn = (dark) => {
+        // La barra del navegador continúa el color de la cabecera.
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#1E293B" : "#DDF0E6");
         if (!el.themeBtn) return;
         el.themeBtn.setAttribute("aria-label", dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
         const label = document.getElementById("themeBtnText");
