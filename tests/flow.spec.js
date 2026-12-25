@@ -231,9 +231,39 @@ test.describe('Valores del Valle - Flujo', () => {
     await expect(page.locator('#active-list .rank-name')).toHaveText(['amistad', 'Constancia serena']);
   });
 
+  test('la Brújula empieza minimizada en el teléfono y recuerda lo que se elija', async ({ page }) => {
+    const root = page.locator('#avatarRoot');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, { vv_seen_onboarding_v1: true });
+    await expect(root).toHaveClass(/minimized/);
+    const box = await page.locator('#toggleAvatarBtn').boundingBox();
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    // Vive en la cabecera, sin pisar el menú ni el contenido.
+    const rects = await page.evaluate(() => ['header', '#menuToggleBtn'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(rects[0].bottom);
+    expect(box.x + box.width).toBeLessThanOrEqual(rects[1].left);
+    await page.click('#toggleAvatarBtn');
+    await expect(root).not.toHaveClass(/minimized/);
+    await expect(page.locator('#avatarBubble')).toHaveClass(/show/);
+    await page.reload();
+    await page.waitForSelector('.card-container', { state: 'visible' });
+    await expect(root).not.toHaveClass(/minimized/);
+    await page.click('#toggleAvatarBtn');
+    await expect(page.locator('#avatarBubble')).not.toHaveClass(/show/);
+    await page.reload();
+    await expect(root).toHaveClass(/minimized/);
+  });
+
+  test('en escritorio la Brújula empieza completa', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#avatarBox')).toBeVisible();
+    await expect(page.locator('#avatarRoot')).not.toHaveClass(/minimized/);
+  });
+
   test('en el teléfono el globo de la Brújula cabe en la cabecera y no tapa contenido', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await open(page);
+    await open(page, { vv_avatar_minimized: false });
     await page.click('#tab-leaves');
     await page.evaluate(async () => {
       document.querySelector('header').classList.add('header-hidden');

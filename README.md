@@ -87,7 +87,7 @@ graph TD
 - **`src/art.js`, `src/scenes.js`, `src/icons.js`:** Ilustraciones SVG en código, escenas de bienvenida/estados vacíos e iconografía consistente.
 - **`src/guide.js`:** Tarjeta de siguiente paso sugerido ("Tu camino") según el progreso guardado.
 - **`galaxy.js`:** Motor independiente que dibuja el fondo temático en Canvas.
-- **`sw.js`:** Service Worker responsable de la caché (`valores-del-valle-v34`) y del funcionamiento offline resiliente (`Promise.allSettled`).
+- **`sw.js`:** Service Worker responsable de la caché (`valores-del-valle-v35`) y del funcionamiento offline resiliente (`Promise.allSettled`).
 
 ### Pruebas y calidad
 ```bash

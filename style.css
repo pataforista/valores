@@ -2558,33 +2558,17 @@ body.dark-theme .sensory-item.checked { color: #0F172A; }
 .avatar-float.minimized .avatar-container {
   display: none !important;
 }
-.avatar-float.minimized::before {
-  content: "";
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Minimizada es un solo botón redondo. */
+.avatar-float.minimized .avatar-toggle-btn {
+  inset: 0;
   width: 48px;
   height: 48px;
   background: var(--surface);
+  color: var(--primary);
   border: 2px solid var(--primary);
-  border-radius: 50%;
   box-shadow: var(--shadow-md);
-  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="%235b8c96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>');
-  background-repeat: no-repeat;
-  background-position: center;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
 }
-.avatar-float.minimized:hover::before {
-  transform: scale(1.05);
-  border-color: var(--primary-dark);
-}
-.avatar-float.minimized .avatar-toggle-btn {
-  top: -4px;
-  right: -4px;
-  width: 20px;
-  height: 20px;
-  font-size: 0.65rem;
-}
+.avatar-float.minimized .avatar-toggle-btn:hover { background: var(--pastel-sage); color: var(--ink-sage); }
 
 /* --- Quality & Layout Fixes --- */
 
@@ -4616,4 +4600,28 @@ body.dark-theme .hero-sos .btn.sos-action-large:hover {
 @media (prefers-reduced-motion: reduce) {
   #glossary-list summary::after,
   .footer-legal-summary::after { transition: none; }
+}
+
+/* --- Brújula minimizada en el teléfono: junto al menú, sin nada debajo ---
+   Acompaña a la cabecera cuando esta se repliega al desplazarse. */
+@media (max-width: 560px), (max-height: 480px) {
+  .avatar-float.minimized {
+    top: calc(env(safe-area-inset-top, 0px) + (var(--header-h) - 3px - 44px) / 2);
+    right: 60px;
+    bottom: auto;
+    width: 44px !important;
+    height: 44px !important;
+    transition: transform var(--transition-base);
+  }
+  .avatar-float.minimized .avatar-toggle-btn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  header.header-hidden:not(.menu-open) ~ .avatar-float.minimized { transform: translateY(-80px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-float.minimized { transition: none; }
 }
