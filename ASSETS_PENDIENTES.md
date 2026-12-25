@@ -19,6 +19,7 @@ Se pueden usar tal cual. Si algún día hay arte o audio propio, se sustituye en
 | ID | Pieza | Dónde vive | Medida si se sustituye |
 | --- | --- | --- | --- |
 | AREA-01 a 04 | Siluetas SVG 24×24 simples para Trabajo, Relaciones, Crecimiento y Ocio con color `--area-*` | `src/bullseye.js` (`injectIcons()`) + `src/icons.js` | SVG 24×24 |
+| AREA-05 a 08 | Ilustración de fondo de cada cuadrante de la Diana | `assets/trabajo_educacion.png`, `relaciones.png`, `crecimiento.png`, `ocio.png`; `.bullseye-scenes` en `index.html` y `style.css` | PNG 384×384 |
 | AUDIO-01 | Arroyo suave en bucle sintetizado con Web Audio API (0 KB, opcional, apagado por defecto, se pausa al salir de Hojas) | `src/leaves.js` (`#streamAudioBtn`) | OGG y M4A, 30–60 s, <500 KB |
 | HOJA-01 a 04 | Hojas del arroyo; la 04 es la del pensamiento que regresa. Centro despejado para el texto | `src/art.js` | 480×216 |
 | RAMA-01 | Rama de las orillas | `src/art.js` | 270×78 |

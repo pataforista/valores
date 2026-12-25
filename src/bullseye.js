@@ -51,6 +51,8 @@ export function initBullseye() {
     AREAS.forEach(key => {
         if (!Number.isFinite(bullseyeData[key])) bullseyeData[key] = 50;
     });
+    // Los gráficos usan la misma letra que el resto de la app.
+    if (window.Chart) window.Chart.defaults.font.family = "Outfit, system-ui, sans-serif";
     injectIcons();
     createRadar();
     wireSliders();

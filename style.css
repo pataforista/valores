@@ -1010,6 +1010,43 @@ select {
 .bullseye-visual.is-dragging,
 .bullseye-visual.is-dragging * { cursor: grabbing !important; }
 
+/* Una ilustración por cuadrante, debajo del lienzo: acompaña sin competir con los puntos. */
+.bullseye-scenes {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bullseye-scene {
+  --area: var(--primary);
+  position: relative;
+  background: color-mix(in srgb, var(--area) 13%, transparent);
+}
+
+.bullseye-scene[data-area="work"] { --area: var(--area-work); }
+.bullseye-scene[data-area="rel"] { --area: var(--area-rel); }
+.bullseye-scene[data-area="growth"] { --area: var(--area-growth); }
+.bullseye-scene[data-area="leisure"] { --area: var(--area-leisure); }
+
+/* Pegadas hacia el centro: la esquina exterior la recorta el círculo.
+   Las de abajo bajan un poco para que el punto en 50 no tape las caras. */
+.bullseye-scene img {
+  position: absolute;
+  width: 66%;
+  height: 66%;
+  object-fit: contain;
+  opacity: 0.6;
+}
+
+.bullseye-scene[data-area="leisure"] img { right: 9%; bottom: 9%; }
+.bullseye-scene[data-area="work"] img { left: 9%; bottom: 9%; }
+.bullseye-scene[data-area="growth"] img { right: 9%; top: 15%; width: 58%; height: 58%; }
+.bullseye-scene[data-area="rel"] img { left: 9%; top: 15%; width: 58%; height: 58%; }
+
 /* Las etiquetas viven en las esquinas, fuera del círculo: los ejes van en diagonal. */
 .bullseye-label {
   --area: var(--primary);
@@ -2521,33 +2558,17 @@ body.dark-theme .sensory-item.checked { color: #0F172A; }
 .avatar-float.minimized .avatar-container {
   display: none !important;
 }
-.avatar-float.minimized::before {
-  content: "";
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Minimizada es un solo botón redondo. */
+.avatar-float.minimized .avatar-toggle-btn {
+  inset: 0;
   width: 48px;
   height: 48px;
   background: var(--surface);
+  color: var(--primary);
   border: 2px solid var(--primary);
-  border-radius: 50%;
   box-shadow: var(--shadow-md);
-  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="%235b8c96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>');
-  background-repeat: no-repeat;
-  background-position: center;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
 }
-.avatar-float.minimized:hover::before {
-  transform: scale(1.05);
-  border-color: var(--primary-dark);
-}
-.avatar-float.minimized .avatar-toggle-btn {
-  top: -4px;
-  right: -4px;
-  width: 20px;
-  height: 20px;
-  font-size: 0.65rem;
-}
+.avatar-float.minimized .avatar-toggle-btn:hover { background: var(--pastel-sage); color: var(--ink-sage); }
 
 /* --- Quality & Layout Fixes --- */
 
@@ -4347,3 +4368,341 @@ body.dark-theme .scene { filter: brightness(0.9); }
 .stream-canvas::after { bottom: 0; transform: scaleY(-1); background-position-x: 120px; }
 body.dark-theme .stream-canvas::before,
 body.dark-theme .stream-canvas::after { filter: brightness(0.6); }
+
+/* =====================================================================
+   Pulido visual (v34): fondo, controles, tarjetas y espaciado
+   ===================================================================== */
+:root {
+  --bg: #F2F6F4;
+  --track: rgba(15, 23, 42, 0.12);
+}
+body.dark-theme {
+  --bg: #0F172A;
+  --track: rgba(255, 255, 255, 0.16);
+}
+
+/* --- Fondo: colinas y dos luces pastel en vez de manchas grises --- */
+/* Con movimiento reducido el paisaje se dibuja una sola vez, quieto: no hace falta ocultarlo. */
+#galaxy-canvas,
+body.dark-theme #galaxy-canvas { display: block !important; opacity: 0.8; }
+.bg-glow { opacity: 0.55; }
+.glow-1 { background: #DCEAF8; }
+.glow-2 { background: #FBF0CF; }
+body.dark-theme .bg-glow { opacity: 0.12; }
+body.dark-theme .glow-1 { background: #5FD3C4; }
+body.dark-theme .glow-2 { background: #9A82E0; }
+
+/* --- Barras deslizantes: el color crece hacia el extremo alto --- */
+input[type="range"] {
+  --thumb: var(--area, var(--primary));
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--track), var(--thumb));
+}
+input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--track), var(--thumb));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  border: 4px solid var(--surface);
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 0 0 1px var(--ring), 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 4px solid var(--surface);
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 0 0 1px var(--ring), 0 2px 6px rgba(15, 23, 42, 0.25);
+}
+input[type="range"]:focus { background: transparent; box-shadow: none; }
+input[type="range"]:focus-visible { border-radius: var(--radius-full); }
+
+/* --- Casillas: el control nativo se veía marrón en oscuro --- */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--text-tertiary);
+  border-radius: 6px;
+  background: var(--surface) center / 14px no-repeat;
+  cursor: pointer;
+}
+input[type="checkbox"]:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+body.dark-theme input[type="checkbox"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F172A' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+@media (forced-colors: active) {
+  input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
+}
+
+::placeholder { color: var(--text-secondary); opacity: 0.8; }
+
+/* --- Ritmo vertical: el último elemento no suma margen al relleno --- */
+.card-panel > :last-child,
+.empty-state-item > :last-child { margin-bottom: 0; }
+.field > label { display: block; margin-bottom: 6px; }
+
+/* --- Navegación de escritorio: mismos iconos que en el teléfono --- */
+@media (min-width: 769px) {
+  .tab-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; }
+  .tab-icon { display: block; width: 18px; height: 18px; }
+  #tab-sos:not(.active) { color: var(--ink-peach); }
+  /* La X quedaba a la altura del globo, lejos de la Brújula. */
+  .avatar-float:not(.minimized) .avatar-toggle-btn { top: auto; bottom: 116px; right: 0; }
+}
+
+/* --- Áreas: color parejo alrededor, sin franja lateral --- */
+.deck-group { border: 1px solid var(--ring); }
+.bullseye-visual { margin-bottom: 40px; }
+.bullseye-label {
+  padding: 5px 12px 5px 5px;
+  border: 1px solid color-mix(in srgb, var(--area) 35%, transparent);
+  border-radius: var(--radius);
+}
+.bullseye-icon {
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--area) 14%, transparent);
+}
+.bullseye-icon svg { filter: none; }
+@media (max-width: 480px) {
+  .deck-group-grid .select-btn { width: 100%; }
+}
+
+/* --- SOS: opciones con el mismo peso e icono en su propio color --- */
+.crisis-icon { color: var(--ink-peach); }
+.hero-sos {
+  border-color: var(--ring);
+  background: linear-gradient(135deg, transparent 40%, var(--pastel-peach)), var(--surface);
+}
+.hero-sos::before,
+.sos-action-large::before { display: none; }
+.hero-sos .btn.sos-action-large,
+body.dark-theme .hero-sos .btn.sos-action-large {
+  gap: var(--space-3);
+  background: var(--surface);
+  border-color: var(--ring);
+  color: var(--text);
+}
+.hero-sos .btn.sos-action-large:hover,
+body.dark-theme .hero-sos .btn.sos-action-large:hover {
+  background: var(--surface);
+  border-color: var(--primary);
+  color: var(--text);
+}
+.sos-action-large > .icon-svg,
+.tip-icon .icon-svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: 50%;
+  background: var(--pastel-sky);
+  color: var(--ink-sky);
+}
+.sos-action-large:nth-child(2) > .icon-svg,
+.tip-card:nth-child(2) .icon-svg { background: var(--pastel-peach); color: var(--ink-peach); }
+.sos-action-large:nth-child(3) > .icon-svg,
+.tip-card:nth-child(3) .icon-svg { background: var(--pastel-sage); color: var(--ink-sage); }
+.tip-card:nth-child(4) .icon-svg { background: var(--pastel-lavender); color: var(--ink-lavender); }
+.breath-box-container { background: radial-gradient(circle closest-side, var(--pastel-sage), transparent); }
+.breath-track { border-color: color-mix(in srgb, var(--primary) 28%, transparent); border-radius: var(--radius); }
+
+/* --- Ventanas --- */
+#onboardingModal .intro-slide { justify-content: flex-start; }
+.close-btn-absolute {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+.modal-scroll-body {
+  padding-bottom: var(--space-6);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+.modal-icon-circle {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--pastel-peach);
+  color: var(--ink-peach);
+}
+
+/* --- Desplegables sueltos: flecha fina en vez del triángulo del navegador --- */
+#glossary-list summary,
+.footer-legal-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  list-style: none;
+}
+#glossary-list summary::-webkit-details-marker,
+.footer-legal-summary::-webkit-details-marker { display: none; }
+#glossary-list summary::after,
+.footer-legal-summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--transition-fast);
+}
+#glossary-list details[open] > summary::after,
+.footer-disclaimers[open] > .footer-legal-summary::after { transform: translateY(2px) rotate(225deg); }
+
+/* --- Pie: mismo ancho que las tarjetas, sin hueco muerto encima --- */
+.app-footer {
+  max-width: 680px;
+  margin: var(--space-2) auto 0;
+  opacity: 1;
+}
+.footer-privacy-box {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.footer-disclaimers { max-width: none; margin-top: var(--space-4); padding: 4px 16px; }
+.footer-disclaimers[open] { padding-bottom: 16px; }
+.footer-legal-summary { min-height: 40px; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  #glossary-list summary::after,
+  .footer-legal-summary::after { transition: none; }
+}
+
+/* --- Brújula minimizada en teléfono y tableta: junto al menú, sin nada debajo ---
+   Acompaña a la cabecera cuando esta se repliega al desplazarse. */
+@media (max-width: 1000px), (max-height: 480px) {
+  .avatar-float.minimized {
+    top: calc(env(safe-area-inset-top, 0px) + (var(--header-h) - 3px - 44px) / 2);
+    right: 60px;
+    bottom: auto;
+    width: 44px !important;
+    height: 44px !important;
+    transition: transform var(--transition-base);
+  }
+  .avatar-float.minimized .avatar-toggle-btn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  header.header-hidden:not(.menu-open) ~ .avatar-float.minimized { transform: translateY(-80px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-float.minimized { transition: none; }
+}
+
+/* =====================================================================
+   Adaptación a pantallas estrechas, bajas y tabletas (v36)
+   ===================================================================== */
+/* Tableta: abierta, la Brújula es más pequeña y su X no se separa de ella. */
+@media (min-width: 641px) and (max-width: 1000px) {
+  .avatar-container { width: 90px; height: 90px; }
+  .avatar-float:not(.minimized) .avatar-toggle-btn { top: auto; bottom: 72px; right: -6px; }
+}
+/* Entre teléfono y escritorio las pestañas llevaban borde propio, una por una. */
+@media (min-width: 561px) and (max-width: 768px) {
+  .tab-btn { border-color: transparent; background: transparent; }
+  .tab-btn.active { background: var(--primary); }
+}
+
+/* Resúmenes con estado: el estado baja de renglón antes que ensanchar la página. */
+.smart-summary { flex-wrap: wrap; gap: 6px var(--space-3); }
+.smart-summary-title { min-width: 0; flex-wrap: nowrap; }
+.smart-status-summary { margin-left: auto; }
+.form-row > *, .field-group { min-width: 0; }
+
+@media (max-width: 340px) {
+  .deck-group-summary { flex-wrap: wrap; row-gap: 2px; }
+  .deck-group-title { flex: 1 1 0; }
+  .deck-group-meta { order: 3; flex: 1 0 100%; margin: 0; white-space: normal; }
+  /* El nombre ocupa su renglón; los controles van debajo. */
+  .rank-item { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+  .rank-item .rank-name { flex: 1 0 calc(100% - 70px); }
+  .tab-icon { padding-inline: 8px; }
+}
+
+/* Al saltar a la práctica, el título queda bajo el menú fijo, no detrás. */
+@media (min-width: 561px) {
+  #exposurePracticePanel,
+  .stream-canvas { scroll-margin-top: 136px; }
+}
+/* Teléfono en horizontal: el menú se desplaza con la página para dejar sitio. */
+@media (min-width: 561px) and (max-height: 480px) {
+  .tabs { position: relative; top: 0; }
+  #exposurePracticePanel,
+  .stream-canvas { scroll-margin-top: 72px; }
+}
+
+/* Icono de las técnicas con temporizador: centrado y con cuerpo. */
+.sos-placeholder-icon {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin: 8px auto 16px;
+  border-radius: 50%;
+  background: var(--pastel-sage);
+  color: var(--ink-sage);
+  font-size: 0;
+}
+.sos-placeholder-icon svg { width: 36px; height: 36px; }
+
+/* La gráfica nace a 300 px antes de medirse: no debe ensanchar la página ni un instante. */
+.chart-container-line { overflow: hidden; }
+.chart-container-line canvas { max-width: 100%; }
+
+/* Introducción en pantallas bajas: los botones siempre a la vista. */
+@media (max-height: 700px) {
+  .intro-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 10px 0;
+    background: inherit;
+  }
+  #onboardingModal .scene { max-width: 180px; }
+}
+
+/* Las ventanas entran deslizándose 14 px: sin recorte, la página temblaba en el teléfono. */
+main { overflow-x: clip; }
+
+@media (max-width: 340px) {
+  .bullseye-label { max-width: 46%; padding: 5px 8px; }
+  .bullseye-label .bullseye-icon { display: none; }
+  .bullseye-label span { font-size: 0.7rem; }
+}

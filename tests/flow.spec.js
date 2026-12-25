@@ -88,6 +88,22 @@ test.describe('Valores del Valle - Flujo', () => {
     await expect(page.locator('#word-work')).toHaveText('Muy cerca');
   });
 
+  test('cada cuadrante de la diana muestra su ilustración', async ({ page }) => {
+    await open(page);
+    await page.click('#tab-bullseye');
+    const imgs = page.locator('#targetBoard .bullseye-scene img');
+    await expect(imgs).toHaveCount(4);
+    await expect.poll(() => imgs.evaluateAll(els => els.every(i => i.complete && i.naturalWidth > 0))).toBe(true);
+    // La ilustración cae en el mismo cuadrante que la etiqueta de su área.
+    const sides = await page.evaluate(() => {
+      const b = document.getElementById('targetBoard').getBoundingClientRect();
+      const side = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2 > b.x + b.width / 2, r.y + r.height / 2 > b.y + b.height / 2]; };
+      return [['work', 'top'], ['rel', 'right'], ['growth', 'bottom'], ['leisure', 'left']].map(([area, label]) =>
+        [side(document.querySelector(`.bullseye-scene[data-area="${area}"] img`)), side(document.querySelector(`.bullseye-label-${label}`))]);
+    });
+    for (const [img, label] of sides) expect(img).toEqual(label);
+  });
+
   test('arrastrar un punto de la diana sigue al puntero', async ({ page }) => {
     await open(page);
     await page.click('#tab-bullseye');
@@ -215,9 +231,39 @@ test.describe('Valores del Valle - Flujo', () => {
     await expect(page.locator('#active-list .rank-name')).toHaveText(['amistad', 'Constancia serena']);
   });
 
+  test('la Brújula empieza minimizada en el teléfono y recuerda lo que se elija', async ({ page }) => {
+    const root = page.locator('#avatarRoot');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, { vv_seen_onboarding_v1: true });
+    await expect(root).toHaveClass(/minimized/);
+    const box = await page.locator('#toggleAvatarBtn').boundingBox();
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    // Vive en la cabecera, sin pisar el menú ni el contenido.
+    const rects = await page.evaluate(() => ['header', '#menuToggleBtn'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(rects[0].bottom);
+    expect(box.x + box.width).toBeLessThanOrEqual(rects[1].left);
+    await page.click('#toggleAvatarBtn');
+    await expect(root).not.toHaveClass(/minimized/);
+    await expect(page.locator('#avatarBubble')).toHaveClass(/show/);
+    await page.reload();
+    await page.waitForSelector('.card-container', { state: 'visible' });
+    await expect(root).not.toHaveClass(/minimized/);
+    await page.click('#toggleAvatarBtn');
+    await expect(page.locator('#avatarBubble')).not.toHaveClass(/show/);
+    await page.reload();
+    await expect(root).toHaveClass(/minimized/);
+  });
+
+  test('en escritorio la Brújula empieza completa', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#avatarBox')).toBeVisible();
+    await expect(page.locator('#avatarRoot')).not.toHaveClass(/minimized/);
+  });
+
   test('en el teléfono el globo de la Brújula cabe en la cabecera y no tapa contenido', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await open(page);
+    await open(page, { vv_avatar_minimized: false });
     await page.click('#tab-leaves');
     await page.evaluate(async () => {
       document.querySelector('header').classList.add('header-hidden');
@@ -484,6 +530,33 @@ test.describe('Valores del Valle - Flujo', () => {
     await expect(modal.locator('.intro-slide .scene')).toHaveCount(5);
     await expect(modal.locator('.dot')).toHaveCount(5);
     await expect(modal).not.toContainText('compass');
+  });
+
+  for (const [width, height] of [[280, 653], [320, 568], [600, 960], [768, 1024], [844, 390]]) {
+    test(`a ${width}×${height} todo cabe y el menú se alcanza completo`, async ({ browser }) => {
+      // Con isMobile el navegador ensancha la página si algo no cabe: por eso se compara con el ancho pedido.
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await open(page, { vv_seen_onboarding_v1: true, vv_myValues_v1: [1, 9, 4] });
+      await expect(page.locator('#avatarRoot')).toHaveClass(/minimized/);
+      for (const t of ['values', 'bullseye', 'path', 'leaves', 'exposure', 'sos']) {
+        await page.evaluate(id => document.getElementById(id).click(), `tab-${t}`);
+        await expect(page.locator(`#view-${t}`)).toHaveClass(/active/);
+        const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.getElementById('tab-sos').getBoundingClientRect().right));
+        expect(wide, t).toBeLessThanOrEqual(width + 1);
+      }
+      await context.close();
+    });
+  }
+
+  test('en una pantalla baja la introducción abre desde el principio', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page);
+    await page.click('#menuToggleBtn');
+    await page.click('#helpBtn');
+    await expect(page.locator('#onboardingNext')).toBeFocused();
+    expect(await page.locator('#onboardingModal .carousel-wrap').evaluate(e => e.scrollTop)).toBe(0);
+    await expect(page.locator('#onboardingNext')).toBeInViewport({ ratio: 1 });
   });
 
   test('ninguna ventana se desborda a lo ancho en un teléfono pequeño', async ({ page }) => {

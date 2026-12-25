@@ -69,50 +69,30 @@ export const CompassAvatar = (function () {
             updateVisibility();
         });
 
-        // Minimization logic
+        // En teléfono y tableta empieza minimizada para no tapar contenido; lo que la persona elija después manda.
         const toggleBtn = document.getElementById("toggleAvatarBtn");
-        const isMinimized = localStorage.getItem("vv_avatar_minimized") === "true";
-        if (isMinimized) {
-            root.classList.add("minimized");
-            if (toggleBtn) {
-                toggleBtn.innerHTML = renderIcon("compass", { size: 14 });
-                toggleBtn.setAttribute("aria-label", "Restaurar Brújula");
-                toggleBtn.setAttribute("title", "Restaurar Brújula");
-            }
-        } else {
-            if (toggleBtn) {
-                toggleBtn.innerHTML = renderIcon("cross", { size: 14 });
-                toggleBtn.setAttribute("aria-label", "Minimizar Brújula");
-                toggleBtn.setAttribute("title", "Minimizar Brújula");
-            }
-        }
+        const setMinimized = (minimized) => {
+            root.classList.toggle("minimized", minimized);
+            if (!toggleBtn) return;
+            const label = minimized ? "Mostrar Brújula" : "Minimizar Brújula";
+            toggleBtn.innerHTML = renderIcon(minimized ? "compass" : "cross", { size: minimized ? 24 : 14 });
+            toggleBtn.setAttribute("aria-label", label);
+            toggleBtn.setAttribute("title", label);
+        };
+        const saved = localStorage.getItem("vv_avatar_minimized");
+        const isSmall = window.matchMedia("(max-width: 1000px), (max-height: 480px)").matches;
+        setMinimized(saved === null ? isSmall : saved === "true");
 
         toggleBtn?.addEventListener("click", (e) => {
             e.stopPropagation();
-            const minimized = root.classList.toggle("minimized");
-            localStorage.setItem("vv_avatar_minimized", minimized ? "true" : "false");
-            toggleBtn.innerHTML = minimized ? renderIcon("compass", { size: 14 }) : renderIcon("cross", { size: 14 });
-            toggleBtn.setAttribute("aria-label", minimized ? "Restaurar Brújula" : "Minimizar Brújula");
-            toggleBtn.setAttribute("title", minimized ? "Restaurar Brújula" : "Minimizar Brújula");
-        });
-
-        // Clicking the minimized indicator restores it
-        root.addEventListener("click", (e) => {
-            if (root.classList.contains("minimized")) {
-                if (e.target === toggleBtn) return;
-                root.classList.remove("minimized");
-                localStorage.setItem("vv_avatar_minimized", "false");
-                if (toggleBtn) {
-                    toggleBtn.innerHTML = renderIcon("cross", { size: 14 });
-                    toggleBtn.setAttribute("aria-label", "Minimizar Brújula");
-                    toggleBtn.setAttribute("title", "Minimizar Brújula");
-                }
-                speak("Brújula disponible.", "neutral");
-            }
+            const minimized = !root.classList.contains("minimized");
+            setMinimized(minimized);
+            localStorage.setItem("vv_avatar_minimized", String(minimized));
+            if (minimized) dismissBubble();
+            else speak("Aquí estoy, a tu lado.", "happy");
         });
 
         box.addEventListener("click", (e) => {
-            if (root.classList.contains("minimized")) return;
             e.stopPropagation();
             const r = Math.random();
             if (r < 0.33) speak("¡Aquí estoy! ¿Seguimos al norte?", "happy");
@@ -177,6 +157,8 @@ export const CompassAvatar = (function () {
         if (!compass) return;
         // En SOS la Brújula está oculta: no hablar ni sonar sobre la técnica en curso.
         if (document.body.classList.contains("in-sos")) return;
+        // Minimizada acompaña en silencio: sin globo visible tampoco debe sonar.
+        if (document.getElementById("avatarRoot")?.classList.contains("minimized")) return;
         if (nextState) setState(nextState);
 
         if (bubbleText) bubbleText.textContent = text;
