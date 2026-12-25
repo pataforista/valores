@@ -1010,6 +1010,43 @@ select {
 .bullseye-visual.is-dragging,
 .bullseye-visual.is-dragging * { cursor: grabbing !important; }
 
+/* Una ilustración por cuadrante, debajo del lienzo: acompaña sin competir con los puntos. */
+.bullseye-scenes {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bullseye-scene {
+  --area: var(--primary);
+  position: relative;
+  background: color-mix(in srgb, var(--area) 13%, transparent);
+}
+
+.bullseye-scene[data-area="work"] { --area: var(--area-work); }
+.bullseye-scene[data-area="rel"] { --area: var(--area-rel); }
+.bullseye-scene[data-area="growth"] { --area: var(--area-growth); }
+.bullseye-scene[data-area="leisure"] { --area: var(--area-leisure); }
+
+/* Pegadas hacia el centro: la esquina exterior la recorta el círculo.
+   Las de abajo bajan un poco para que el punto en 50 no tape las caras. */
+.bullseye-scene img {
+  position: absolute;
+  width: 66%;
+  height: 66%;
+  object-fit: contain;
+  opacity: 0.6;
+}
+
+.bullseye-scene[data-area="leisure"] img { right: 9%; bottom: 9%; }
+.bullseye-scene[data-area="work"] img { left: 9%; bottom: 9%; }
+.bullseye-scene[data-area="growth"] img { right: 9%; top: 15%; width: 58%; height: 58%; }
+.bullseye-scene[data-area="rel"] img { left: 9%; top: 15%; width: 58%; height: 58%; }
+
 /* Las etiquetas viven en las esquinas, fuera del círculo: los ejes van en diagonal. */
 .bullseye-label {
   --area: var(--primary);

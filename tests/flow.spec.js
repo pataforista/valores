@@ -88,6 +88,22 @@ test.describe('Valores del Valle - Flujo', () => {
     await expect(page.locator('#word-work')).toHaveText('Muy cerca');
   });
 
+  test('cada cuadrante de la diana muestra su ilustración', async ({ page }) => {
+    await open(page);
+    await page.click('#tab-bullseye');
+    const imgs = page.locator('#targetBoard .bullseye-scene img');
+    await expect(imgs).toHaveCount(4);
+    await expect.poll(() => imgs.evaluateAll(els => els.every(i => i.complete && i.naturalWidth > 0))).toBe(true);
+    // La ilustración cae en el mismo cuadrante que la etiqueta de su área.
+    const sides = await page.evaluate(() => {
+      const b = document.getElementById('targetBoard').getBoundingClientRect();
+      const side = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2 > b.x + b.width / 2, r.y + r.height / 2 > b.y + b.height / 2]; };
+      return [['work', 'top'], ['rel', 'right'], ['growth', 'bottom'], ['leisure', 'left']].map(([area, label]) =>
+        [side(document.querySelector(`.bullseye-scene[data-area="${area}"] img`)), side(document.querySelector(`.bullseye-label-${label}`))]);
+    });
+    for (const [img, label] of sides) expect(img).toEqual(label);
+  });
+
   test('arrastrar un punto de la diana sigue al puntero', async ({ page }) => {
     await open(page);
     await page.click('#tab-bullseye');
